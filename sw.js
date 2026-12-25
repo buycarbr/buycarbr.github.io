@@ -1,19 +1,19 @@
 'use strict';
 /* BUY CAR — service worker: cache do app shell e página offline em PT-BR. */
-const CACHE = 'buycar-v6';
+const CACHE = 'buycar-v7';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=6',
-  '/app.js?v=6',
+  '/styles.css?v=7',
+  '/app.js?v=7',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
-  '/icons/apple-touch-icon.png',
-  '/icons/favicon-32.png',
-  '/icons/logo.svg',
+  '/icons/icon-192.png?v=7',
+  '/icons/icon-512.png?v=7',
+  '/icons/icon-maskable-512.png?v=7',
+  '/icons/apple-touch-icon.png?v=7',
+  '/icons/favicon-32.png?v=7',
+  '/icons/logo.svg?v=7',
   '/assets/cars/uno.jpg', '/assets/cars/gol.jpg', '/assets/cars/onix.jpg',
   '/assets/cars/hb20.jpg', '/assets/cars/argo.jpg', '/assets/cars/civic.jpg',
   '/assets/cars/corolla.jpg', '/assets/cars/tcross.jpg', '/assets/cars/compass.jpg',
