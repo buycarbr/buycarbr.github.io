@@ -20,6 +20,39 @@ img{max-width:100%;display:block}
 .rotulo-curto{display:none}
 .menu a{color:var(--texto2);font-weight:600}
 .menu a:hover{color:#fff}
+/* Cabeçalho desktop/tablet: mesmo desenho estratégico do mobile —
+   logo centralizada e menus divididos dos dois lados.
+   Deslogado: Início + Encontrar meu carro | Favoritos +
+   Entrar/Cadastrar + Instalar o app (2 de um lado, 3 do outro).
+   Logado: 4 de um lado, 3 do outro. Admin: 4 e 4.
+   O item que abre o grupo da direita ganha margin-left:auto e
+   empurra o grupo para a borda, deixando o centro livre para a logo.
+   Em telas largas (>=1280px) tudo fica numa linha só, com a logo
+   absoluta no centro; abaixo disso a logo fica centralizada no topo
+   e os menus divididos na linha de baixo, com respiro. */
+@media (min-width:721px){
+  .topo{flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:.55rem;padding:.75rem 1.4rem .9rem}
+  .topo .logo{align-self:center}
+  .menu{width:100%;margin-left:0;flex-wrap:nowrap;gap:.95rem;font-size:.97rem}
+  .menu a{white-space:nowrap}
+  .menu a[href="#/favoritos"]{margin-left:auto}
+  .menu:has(#menu-anunciar:not([hidden])) a[href="#/favoritos"]{margin-left:0}
+  .menu:has(#menu-anunciar:not([hidden])) #menu-meus-carros{margin-left:auto}
+  .menu .btn-instalar{white-space:nowrap;padding:.55rem 1.05rem}
+}
+@media (min-width:721px) and (max-width:1279px){
+  .menu{gap:.65rem;font-size:.95rem}
+}
+@media (min-width:721px) and (max-width:1024px){
+  /* Tablet: rótulos curtos para os grupos caberem sem espremer */
+  .rotulo-longo{display:none}
+  .rotulo-curto{display:inline}
+  .menu{gap:.85rem}
+}
+@media (min-width:1280px){
+  .topo{flex-direction:row;align-items:center;justify-content:center;min-height:4.7rem;padding:.8rem 1.6rem}
+  .topo .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
+}
 main{max-width:1180px;margin:0 auto;padding:1.2rem 1rem 3rem}
 .hero{padding:2.6rem 0 1.6rem;text-align:left}
 .hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;margin:.4rem 0}
