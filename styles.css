@@ -256,3 +256,11 @@ input[type=file]{width:100%;padding:.7rem .9rem;border-radius:var(--campo-raio);
   .admin-carros-topo .btn{justify-content:center}
   .admin-paginacao{justify-content:center}
 }
+
+/* Login com Google: divisor "ou" e botão branco padronizado */
+.divisor-ou{display:flex;align-items:center;gap:.8rem;margin:1.1rem 0;color:var(--texto2);font-size:.9rem;font-weight:600}
+.divisor-ou::before,.divisor-ou::after{content:"";flex:1;height:1px;background:var(--borda)}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:.65rem;width:100%;height:var(--campo-altura);background:#fff;border-color:#fff;color:#1f1f1f;border-radius:var(--campo-raio);box-shadow:0 10px 30px rgba(124,58,237,.35)}
+.btn-google:hover{filter:brightness(.96)}
+.btn-google:focus-visible{outline:2px solid var(--roxo-claro);outline-offset:2px}
+.btn-google svg{flex:none}

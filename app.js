@@ -123,6 +123,16 @@ function traduzErro(erro) {
   if (m.includes('invalid email') || m.includes('unable to validate email')) return 'E-mail inválido. Confira o endereço digitado.';
   if (m.includes('duplicate key') || m.includes('unique constraint') || m.includes('cpf'))
     return 'Este CPF ou e-mail já pode estar cadastrado. Tente entrar ou recuperar sua senha.';
+  if (m.includes('access_denied') || m.includes('access denied') || m.includes('user cancelled') || m.includes('user canceled'))
+    return 'A entrada com Google foi cancelada. Você pode tentar de novo ou entrar com e-mail e senha.';
+  if (m.includes('provider is not enabled') || m.includes('unsupported provider') || m.includes('provider not enabled'))
+    return 'O login com Google ainda não está disponível. Entre com e-mail e senha por enquanto.';
+  if (m.includes('identity already exists') || m.includes('already linked'))
+    return 'Esta conta do Google já está ligada a outro acesso. Entre com e-mail e senha ou fale com o suporte.';
+  if (m.includes('database error saving new user'))
+    return 'Não conseguimos concluir o cadastro. Este CPF ou e-mail já pode estar cadastrado; tente entrar ou recuperar sua senha.';
+  if (m.includes('oauth') || m.includes('invalid grant') || m.includes('bad_oauth'))
+    return 'Não conseguimos concluir a entrada com Google. Tente de novo ou entre com e-mail e senha.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Falha de conexão. Verifique sua internet e tente de novo.';
   if (m.includes('row-level security') || m.includes('permission denied'))
     return 'Você não tem permissão para esta ação. Entre novamente e tente outra vez.';
@@ -639,6 +649,142 @@ function telaFavoritos() {
 }
 
 /* ---------- autenticação ---------- */
+/* ---------- login com Google (OAuth) ---------- */
+/* "G" oficial do Google, nas quatro cores da marca. */
+const GOOGLE_SVG = '<svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" focusable="false">' +
+  '<path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/>' +
+  '<path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/>' +
+  '<path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/>' +
+  '<path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg>';
+function htmlBotaoGoogle() {
+  return '<div class="divisor-ou" aria-hidden="true"><span>ou</span></div>' +
+    '<button class="btn btn-google" type="button" id="btn-google">' + GOOGLE_SVG +
+    '<span>Continuar com Google</span></button>' +
+    '<p class="erro" id="google-erro" role="alert"></p>';
+}
+function ligarBotaoGoogle() {
+  const btn = $('#btn-google');
+  if (!btn) return;
+  btn.addEventListener('click', async () => {
+    const erroEl = $('#google-erro');
+    if (erroEl) erroEl.textContent = '';
+    btn.disabled = true;
+    const rotulo = btn.querySelector('span');
+    if (rotulo) rotulo.textContent = 'Abrindo o Google...';
+    try {
+      const { error } = await sb.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: location.origin + location.pathname }
+      });
+      if (error) throw error;
+      /* Em caso de sucesso o navegador sai para o Google e volta com a sessão. */
+    } catch (e) {
+      btn.disabled = false;
+      if (rotulo) rotulo.textContent = 'Continuar com Google';
+      if (erroEl) erroEl.textContent = traduzErro(e);
+      else toast(traduzErro(e));
+    }
+  });
+}
+const provedorGoogle = () => Boolean(usuario && (
+  (usuario.app_metadata && usuario.app_metadata.provider === 'google') ||
+  (Array.isArray(usuario.identities) && usuario.identities.some(i => i && i.provider === 'google'))
+));
+/* Cadastro completo = CPF + nascimento + consentimento LGPD registrados.
+   Quem entra com Google começa sem esses dados; navegar e favoritar é
+   liberado, anunciar carro pede completar antes. */
+function cadastroCompleto() {
+  return Boolean(perfil && perfil.cpf_mascarado && perfil.nascimento && perfil.consentimento_lgpd_em);
+}
+function oferecerCompletarCadastro() {
+  if (!usuario || cadastroCompleto()) return false;
+  if (location.hash.startsWith('#/completar-cadastro')) return false;
+  try {
+    const chave = 'buycar:completar-oferecido:' + usuario.id;
+    if (sessionStorage.getItem(chave)) return false;
+    sessionStorage.setItem(chave, '1');
+  } catch (e) { /* sem sessionStorage: oferece mesmo assim */ }
+  location.hash = '#/completar-cadastro';
+  return true;
+}
+
+function telaCompletarCadastro() {
+  if (!usuario) { exigirLogin('Entre na sua conta para completar seu cadastro.'); return; }
+  if (cadastroCompleto()) {
+    toast('Seu cadastro já está completo.');
+    location.hash = voltarPara && !voltarPara.startsWith('#/completar') ? voltarPara : '#/conta';
+    voltarPara = null;
+    return;
+  }
+  const meta = usuario.user_metadata || {};
+  const nomeAtual = (perfil && perfil.nome) || meta.full_name || meta.name || '';
+  const jaTemCpf = Boolean(perfil && perfil.cpf_mascarado);
+  app.innerHTML =
+    '<div class="form-caixa"><h1>Complete seu cadastro</h1>' +
+    '<p class="nota">Você entrou com o Google. Para anunciar carros e manter sua conta segura, ' +
+    'confirme os dados abaixo. Você pode navegar e favoritar normalmente e completar depois, se preferir.</p>' +
+    '<form id="form-completar" novalidate>' +
+    '<div class="campo"><label for="comp-nome">Nome completo</label>' +
+    '<input type="text" id="comp-nome" autocomplete="name" value="' + esc(nomeAtual) + '" required></div>' +
+    (jaTemCpf
+      ? '<p>CPF ' + esc(perfil.cpf_mascarado) + '<br><span class="selo">CPF válido pelo cálculo</span></p>'
+      : '<div class="campo"><label for="comp-cpf">CPF</label>' +
+        '<input type="text" id="comp-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required></div>') +
+    '<div class="campo"><label for="comp-nasc">Data de nascimento</label>' +
+    '<input type="date" id="comp-nasc" autocomplete="bday" value="' +
+    esc(perfil && perfil.nascimento ? String(perfil.nascimento).slice(0, 10) : '') + '" required></div>' +
+    '<div class="campo"><label class="check"><input type="checkbox" id="comp-consentimento" required>' +
+    '<span>Autorizo o tratamento dos meus dados para criar e manter minha conta, conforme a ' +
+    '<a href="#/privacidade" target="_blank" rel="noopener">Política de privacidade</a> e a LGPD.</span></label></div>' +
+    '<p class="erro" id="comp-erro" role="alert"></p>' +
+    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Salvar e continuar</button></form>' +
+    '<p class="nota" style="text-align:center"><a href="#/" id="comp-depois">Fazer depois</a></p></div>';
+  const campoCpf = $('#comp-cpf');
+  if (campoCpf) campoCpf.addEventListener('input', e => { e.target.value = mascaraCpf(e.target.value); });
+  $('#form-completar').addEventListener('submit', async e => {
+    e.preventDefault();
+    const erro = $('#comp-erro'); erro.textContent = '';
+    const nome = $('#comp-nome').value.trim().replace(/\s+/g, ' ');
+    const nasc = $('#comp-nasc').value;
+    if (nome.split(/\s+/).length < 2) return erro.textContent = 'Informe seu nome completo.';
+    if (!nasc || isNaN(new Date(nasc)) || new Date(nasc) > new Date())
+      return erro.textContent = 'Informe uma data de nascimento válida.';
+    if (!$('#comp-consentimento').checked)
+      return erro.textContent = 'É preciso autorizar o tratamento dos dados para completar o cadastro.';
+    const dados = {
+      nome,
+      nascimento: nasc,
+      consentimento_lgpd_em: (perfil && perfil.consentimento_lgpd_em) || new Date().toISOString()
+    };
+    if (!jaTemCpf) {
+      const cpf = campoCpf.value.replace(/\D/g, '');
+      if (!cpfValido(cpf)) return erro.textContent = 'CPF inválido. Confira os números digitados.';
+      /* O CPF completo nunca é enviado nem gravado: vão só a máscara e o resumo (hash). */
+      dados.cpf_mascarado = cpfMascarado(cpf);
+      dados.cpf_hash = await hashCpf(cpf);
+    }
+    const btn = e.target.querySelector('button[type=submit]');
+    btn.disabled = true; btn.textContent = 'Salvando...';
+    try {
+      const resp = perfil
+        ? await sb.from('perfis').update(dados).eq('id', usuario.id)
+        : await sb.from('perfis').insert(Object.assign({ id: usuario.id }, dados));
+      if (resp.error) throw resp.error;
+      await carregarPerfilEFavoritos();
+      atualizarMenu();
+      toast('Cadastro completo. Obrigado, ' + nome.split(' ')[0] + '!');
+      const destino = voltarPara && !voltarPara.startsWith('#/completar') &&
+        !voltarPara.startsWith('#/conta') ? voltarPara : '#/conta';
+      voltarPara = null;
+      location.hash = destino;
+      render();
+    } catch (erroSalvar) {
+      erro.textContent = traduzErro(erroSalvar);
+      btn.disabled = false; btn.textContent = 'Salvar e continuar';
+    }
+  });
+}
+
 function telaLogin() {
   app.innerHTML =
     '<div class="form-caixa"><h1>Entrar no BUY CAR</h1>' +
@@ -649,14 +795,11 @@ function telaLogin() {
     campoSenha('login-senha', 'Senha', 'current-password') +
     '<p class="erro" id="login-erro" role="alert"></p>' +
     '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Entrar</button></form>' +
-    '<p style="text-align:center"><button class="btn btn-fantasma" type="button" id="btn-instagram">Continuar com Instagram</button></p>' +
+    htmlBotaoGoogle() +
     '<p class="nota" style="text-align:center">Ainda não tem conta? <a href="#/cadastrar">Cadastre-se</a><br>' +
     '<a href="#/recuperar">Esqueci minha senha</a></p></div>';
   ligarOlhinhos(app);
-  $('#btn-instagram').addEventListener('click', () => {
-    modal('Continuar com Instagram',
-      '<p>A entrada com Instagram está em breve, pelo mecanismo oficial da Meta. Por enquanto, entre com e-mail e senha.</p>');
-  });
+  ligarBotaoGoogle();
   $('#form-login').addEventListener('submit', async e => {
     e.preventDefault();
     const erroEl = $('#login-erro'); erroEl.textContent = '';
@@ -701,8 +844,10 @@ function telaCadastrar() {
     '<a href="#/privacidade" target="_blank" rel="noopener">Política de privacidade</a> e a LGPD.</span></label></div>' +
     '<p class="erro" id="cad-erro" role="alert"></p>' +
     '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Cadastrar</button></form>' +
+    htmlBotaoGoogle() +
     '<p class="nota" style="text-align:center">Já tem conta? <a href="#/conta">Entrar</a></p></div>';
   ligarOlhinhos(app);
+  ligarBotaoGoogle();
   $('#cad-cpf').addEventListener('input', e => { e.target.value = mascaraCpf(e.target.value); });
   $('#form-cadastro').addEventListener('submit', async e => {
     e.preventDefault();
@@ -845,6 +990,10 @@ function telaConta() {
     '<p>E-mail<br><span class="selo' + (emailConfirmado ? ' selo-ok' : '') + '">' +
     (emailConfirmado ? 'E-mail confirmado' : 'Confirmação pendente') + '</span></p>' +
     (emailConfirmado ? '' : '<p class="nota">Confira sua caixa de entrada e clique no link de confirmação que enviamos.</p>') +
+    (cadastroCompleto() ? ''
+      : '<p class="nota">Faltam CPF, nascimento e consentimento para completar seu cadastro. ' +
+        'Você já pode navegar e favoritar; para anunciar um carro, complete antes.</p>' +
+        '<p><a class="btn btn-roxo" href="#/completar-cadastro">Complete seu cadastro</a></p>') +
     '<div class="acoes"><a class="btn btn-roxo" href="#/anunciar">Anunciar carro</a>' +
     '<a class="btn" href="#/meus-carros">Meus carros</a>' +
     '<button class="btn" type="button" id="btn-instagram-painel">Conectar Instagram</button>' +
@@ -1656,6 +1805,12 @@ function telaFormularioCarro(carro) {
 }
 function telaAnunciar() {
   if (!usuario) { exigirLogin('Entre na sua conta para anunciar seu carro.'); return; }
+  if (!cadastroCompleto()) {
+    toast('Complete seu cadastro para anunciar um carro.');
+    voltarPara = '#/anunciar';
+    location.hash = '#/completar-cadastro';
+    return;
+  }
   telaFormularioCarro(null);
 }
 async function telaEditar(id) {
@@ -1816,6 +1971,7 @@ function render() {
   else if (caminho === '/favoritos') telaFavoritos();
   else if (caminho === '/conta') telaConta();
   else if (caminho === '/cadastrar') telaCadastrar();
+  else if (caminho === '/completar-cadastro') telaCompletarCadastro();
   else if (caminho === '/recuperar') telaRecuperar();
   else if (caminho === '/nova-senha') telaNovaSenha();
   else if (caminho === '/meus-carros') telaMeusCarros();
@@ -1835,6 +1991,10 @@ async function iniciar() {
   /* Links de e-mail (confirmação/recuperação) chegam no hash da URL. */
   const hashInicial = location.hash || '';
   const veioDeEmail = hashInicial.includes('access_token=');
+  /* Retorno do Google (ou de outro provedor) com erro: o fragmento vem como
+     #error=access_denied&error_description=... e não é uma rota do app. */
+  const paramsHash = new URLSearchParams(hashInicial.replace(/^#\/?/, ''));
+  const erroOAuth = paramsHash.get('error') || paramsHash.get('error_code');
   if (hashInicial.includes('type=recovery')) recuperandoSenha = true;
   sb.auth.onAuthStateChange((evento, sessao) => {
     if (evento === 'PASSWORD_RECOVERY') recuperandoSenha = true;
@@ -1845,6 +2005,10 @@ async function iniciar() {
       atualizarMenu();
       const emFormulario = ['#/anunciar', '#/editar/', '#/cadastrar'].some(r => location.hash.startsWith(r));
       if (recuperandoSenha) { render(); return; }
+      if (evento === 'SIGNED_IN' && usuario && provedorGoogle() && oferecerCompletarCadastro()) {
+        render();
+        return;
+      }
       if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') {
         if (!emFormulario) render();
       }
@@ -1855,9 +2019,20 @@ async function iniciar() {
     usuario = data && data.session ? data.session.user : null;
   } catch (e) { usuario = null; }
   await carregarDados();
-  if (veioDeEmail && !recuperandoSenha) {
-    history.replaceState(null, '', location.pathname + '#/');
-    if (usuario) toast('E-mail confirmado. Bem-vindo ao BUY CAR!');
+  if (erroOAuth && !recuperandoSenha) {
+    history.replaceState(null, '', location.pathname + '#/conta');
+    toast(traduzErro({ message: erroOAuth + ' ' + (paramsHash.get('error_description') || '') }));
+  } else if (veioDeEmail && !recuperandoSenha) {
+    if (usuario && provedorGoogle()) {
+      const nome = perfil && perfil.nome ? perfil.nome.split(' ')[0] : '';
+      toast(nome ? 'Bem-vindo, ' + nome + '!' : 'Você entrou no BUY CAR.');
+      if (!oferecerCompletarCadastro()) {
+        history.replaceState(null, '', location.pathname + '#/');
+      }
+    } else {
+      history.replaceState(null, '', location.pathname + '#/');
+      if (usuario) toast('E-mail confirmado. Bem-vindo ao BUY CAR!');
+    }
   }
   if (recuperandoSenha) history.replaceState(null, '', location.pathname + '#/nova-senha');
   render();

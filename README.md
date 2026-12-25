@@ -12,7 +12,10 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
 
 - Vitrine pública de carros anunciados, com fotos, cidade/UF e destaques
 - Contas reais (cadastro com nome, CPF validado pelo cálculo, nascimento,
-  e-mail e senha; confirmação e recuperação de senha por e-mail)
+  e-mail e senha; confirmação e recuperação de senha por e-mail) e
+  **login com Google**: quem entra pelo Google completa CPF, nascimento e
+  consentimento LGPD na tela "Complete seu cadastro" antes de anunciar
+  (navegar e favoritar já fica liberado)
 - Simulação de orçamento com seletor arrastável (R$ 10.000 a R$ 500.000) após
   o login, filtrando os carros automaticamente
 - Busca com filtros e ordenação, detalhes com galeria de fotos, favoritos,
@@ -40,7 +43,10 @@ resumo criptográfico (hash) para evitar contas duplicadas.
    design; a proteção dos dados vem das políticas de segurança (RLS).
    Nunca coloque a chave `service_role` no frontend.
 3. No Supabase Auth, configure a URL do site e os redirects de e-mail para
-   `https://buycarbr.github.io/`.
+   `https://buycarbr.github.io/`. Para o login com Google, crie as
+   credenciais OAuth no Google Cloud, ative o provedor Google no Supabase
+   Auth e execute `supabase/google.sql` no SQL Editor (trigger lê o nome
+   dos metadados do Google; idempotente).
 4. Publique a Edge Function de administração (a chave `service_role` é
    injetada automaticamente no ambiente da função; nenhum segredo manual):
 
