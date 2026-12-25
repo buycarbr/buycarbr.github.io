@@ -1,24 +1,23 @@
 'use strict';
-/* BUY CAR — service worker: cache do app shell e página offline em PT-BR. */
-const CACHE = 'buycar-v7';
+/* BUY CAR — service worker: cache do app shell e página offline em PT-BR.
+   Só o próprio domínio é cacheado. Requisições ao Supabase (*.supabase.co)
+   e ao CDN da biblioteca nunca são cacheadas: dados e sessão vêm sempre
+   da rede, frescos. */
+const CACHE = 'buycar-v8';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=7',
-  '/app.js?v=7',
+  '/styles.css?v=8',
+  '/config.js?v=8',
+  '/app.js?v=8',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.png?v=7',
-  '/icons/icon-512.png?v=7',
-  '/icons/icon-maskable-512.png?v=7',
-  '/icons/apple-touch-icon.png?v=7',
-  '/icons/favicon-32.png?v=7',
-  '/icons/logo.svg?v=7',
-  '/assets/cars/uno.jpg', '/assets/cars/gol.jpg', '/assets/cars/onix.jpg',
-  '/assets/cars/hb20.jpg', '/assets/cars/argo.jpg', '/assets/cars/civic.jpg',
-  '/assets/cars/corolla.jpg', '/assets/cars/tcross.jpg', '/assets/cars/compass.jpg',
-  '/assets/cars/hilux.jpg', '/assets/cars/bmw320.jpg', '/assets/cars/q5.jpg',
-  '/assets/cars/porsche911.jpg'
+  '/icons/icon-192.png?v=8',
+  '/icons/icon-512.png?v=8',
+  '/icons/icon-maskable-512.png?v=8',
+  '/icons/apple-touch-icon.png?v=8',
+  '/icons/favicon-32.png?v=8',
+  '/icons/logo.svg?v=8'
 ];
 
 self.addEventListener('install', event => {
@@ -41,6 +40,7 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
+  /* Cross-origin (Supabase, CDN, fotos externas): deixa passar direto. */
   if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
@@ -52,6 +52,22 @@ self.addEventListener('fetch', event => {
           return resposta;
         })
         .catch(() => caches.match('/index.html').then(r => r || caches.match('/offline.html')))
+    );
+    return;
+  }
+
+  /* config.js sempre da rede primeiro, para valer a configuração nova. */
+  if (url.pathname === '/config.js') {
+    event.respondWith(
+      fetch(request)
+        .then(resposta => {
+          if (resposta.ok) {
+            const copia = resposta.clone();
+            caches.open(CACHE).then(cache => cache.put(request, copia));
+          }
+          return resposta;
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }
