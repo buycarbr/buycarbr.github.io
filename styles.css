@@ -3,6 +3,7 @@
   --roxo:#7c3aed; --roxo-claro:#a855f7; --roxo-suave:#d8b4fe;
   --texto:#f5f2fa; --texto2:#c9bfe0; --borda:#2e1a4d; --ok:#34d399; --erro:#f87171;
   --sombra:0 18px 50px rgba(88,28,180,.35);
+  --campo-altura:3.1rem; --campo-raio:.75rem;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -55,14 +56,25 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .atalhos button{background:var(--cartao2);color:var(--roxo-suave);border:1px solid var(--borda);border-radius:999px;padding:.45rem .95rem;font-weight:700;cursor:pointer}
 .ajuste-fino{display:flex;gap:.5rem;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:1.1rem}
 .ajuste-fino input{width:170px;text-align:center}
-.campo{margin-bottom:1rem}
-label{display:block;font-weight:700;margin-bottom:.35rem}
-input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],select{width:100%;padding:.75rem .9rem;border-radius:.75rem;border:1px solid var(--borda);background:#0a0614;color:var(--texto);font-size:1rem}
+.ajuste-fino .btn{height:var(--campo-altura);display:inline-flex;align-items:center}
+/* Campos padronizados: mesma altura, padding, borda, raio e fonte em filtros, formulários e valor exato */
+.campo{display:flex;flex-direction:column;margin-bottom:1rem;min-width:0}
+.campo>label:not(.check){display:block;font-weight:700;font-size:.95rem;line-height:1.25;margin-bottom:.4rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+input[type=text],input[type=email],input[type=password],input[type=date],input[type=number],select{width:100%;height:var(--campo-altura);padding:0 .9rem;border-radius:var(--campo-raio);border:1px solid var(--borda);background:#0a0614;color:var(--texto);font:inherit;font-size:1rem;line-height:1.25}
 input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
 .form-caixa{max-width:520px;margin:1.5rem auto;background:var(--cartao);border:1px solid var(--borda);border-radius:1.2rem;padding:1.6rem;box-shadow:var(--sombra)}
 .erro{color:var(--erro);font-weight:600;min-height:1.2em}
 .nota{color:var(--texto2);font-size:.92rem}
-.filtros{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.9rem;background:var(--cartao);border:1px solid var(--borda);border-radius:1.1rem;padding:1.1rem;margin-top:1.2rem}
+/* Grade de filtros uniforme: colunas iguais e campos na mesma linha de base */
+.filtros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;align-items:start;background:var(--cartao);border:1px solid var(--borda);border-radius:1.1rem;padding:1.1rem;margin-top:1.2rem}
+.filtros .campo{margin-bottom:0}
+#filtros{grid-template-columns:repeat(6,minmax(0,1fr))}
+@media (max-width:1024px){#filtros{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){
+  #filtros{grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem;padding:.9rem}
+  .filtros{gap:.75rem;padding:.9rem}
+  .campo>label:not(.check){font-size:.9rem}
+}
 .detalhe{display:grid;grid-template-columns:1.2fr 1fr;gap:1.6rem;margin-top:1.2rem}
 .detalhe img{border-radius:1.2rem;border:1px solid var(--borda);box-shadow:var(--sombra);width:100%}
 .specs{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:1rem 0}

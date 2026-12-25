@@ -194,7 +194,7 @@ function telaBuscar(params){
       <select id="f-ano"><option value="">Qualquer</option>${[2015,2018,2020,2021,2022].map(a=>`<option>${a}</option>`).join('')}</select></div>
     <div class="campo"><label for="f-preco">Preço máximo (R$)</label>
       <input type="number" id="f-preco" min="0" step="1000" placeholder="Ex.: 80000"></div>
-    <div class="campo"><label for="f-km">Quilometragem máxima</label>
+    <div class="campo"><label for="f-km">Km máxima</label>
       <input type="number" id="f-km" min="0" step="1000" placeholder="Ex.: 80000"></div>
     <div class="campo"><label for="f-cambio">Câmbio</label>
       <select id="f-cambio"><option value="">Todos</option><option>Manual</option><option>Automático</option></select></div>
