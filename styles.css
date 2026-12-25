@@ -16,7 +16,8 @@ img{max-width:100%;display:block}
 .logo{display:inline-flex;align-items:center;gap:.5rem;font-weight:800;letter-spacing:.06em;color:#fff;font-size:1.15rem}
 .logo-img{width:2.4rem;height:2.4rem;border-radius:.55rem;box-shadow:0 6px 22px rgba(124,58,237,.55)}
 .logo-b{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:.55rem;background:linear-gradient(135deg,var(--roxo),#4c1d95);box-shadow:0 6px 22px rgba(124,58,237,.55);margin-right:.35rem}
-.menu{display:flex;gap:1rem;flex-wrap:wrap;margin-left:auto}
+.menu{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-left:auto}
+.rotulo-curto{display:none}
 .menu a{color:var(--texto2);font-weight:600}
 .menu a:hover{color:#fff}
 main{max-width:1180px;margin:0 auto;padding:1.2rem 1rem 3rem}
@@ -97,9 +98,23 @@ input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
 .check input{margin-top:.3rem;width:1.15rem;height:1.15rem;accent-color:var(--roxo)}
 @media (max-width:720px){
   .detalhe{grid-template-columns:1fr}
-  .menu{order:3;width:100%;margin-left:0}
-  .btn-instalar{margin-left:auto}
   .hero{padding-top:1.4rem}
+  /* Cabeçalho mobile: logo centralizada e menus divididos em grade
+     (2–3 de cada lado), com rótulos curtos e toque confortável.
+     Deslogado: 5 itens numa linha. Logado: 7–8 itens em duas linhas
+     organizadas (4+3 ou 4+4). App já instalado esconde o botão
+     Instalar e a grade se reajusta para não sobrar buraco. */
+  .topo{flex-direction:column;align-items:stretch;gap:.6rem;padding:.75rem .9rem .85rem}
+  .topo .logo{align-self:center}
+  .menu{order:2;width:100%;margin-left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
+  .menu:has(#menu-anunciar:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .menu:has(#btn-instalar-topo[hidden]):not(:has(#menu-anunciar:not([hidden]))){grid-template-columns:repeat(4,minmax(0,1fr))}
+  .menu:has(#btn-instalar-topo[hidden]):has(#menu-anunciar:not([hidden])):not(:has(#menu-admin:not([hidden]))){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .menu a{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:.45rem .2rem;border:1px solid rgba(124,58,237,.35);border-radius:.75rem;background:rgba(124,58,237,.10);font-size:.85rem;line-height:1.15}
+  .menu a:hover{text-decoration:none;color:#fff;background:rgba(124,58,237,.22)}
+  .menu .btn-instalar{display:flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .2rem;border-radius:.75rem;font-size:.85rem;line-height:1.15}
+  .rotulo-longo{display:none}
+  .rotulo-curto{display:inline}
 }
 
 .senha-wrap{position:relative}

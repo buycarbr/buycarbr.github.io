@@ -1789,7 +1789,9 @@ $('#install-banner-fechar').addEventListener('click', () => {
 
 /* ---------- roteador e inicialização ---------- */
 function atualizarMenu() {
-  $('#menu-conta').textContent = usuario ? 'Minha conta' : 'Entrar / Cadastrar';
+  $('#menu-conta').innerHTML = usuario
+    ? '<span class="rotulo-longo">Minha conta</span><span class="rotulo-curto">Conta</span>'
+    : '<span class="rotulo-longo">Entrar / Cadastrar</span><span class="rotulo-curto">Entrar</span>';
   $('#menu-anunciar').hidden = !usuario;
   $('#menu-meus-carros').hidden = !usuario;
   const menuAdmin = $('#menu-admin');
