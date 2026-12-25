@@ -8,6 +8,6 @@
    políticas de segurança (RLS) do banco. Nunca coloque aqui a chave
    "service_role", que é secreta. */
 window.BUYCAR_CONFIG = {
-  SUPABASE_URL: 'COLE_AQUI_A_URL_DO_PROJETO',
-  SUPABASE_ANON_KEY: 'COLE_AQUI_A_CHAVE_ANON_PUBLICA'
+  SUPABASE_URL: 'https://cizwzavciczrrmpssfho.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_Hc4BdvqgTB83H2Yrcr1fEw_MshBCmxh'
 };
