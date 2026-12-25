@@ -28,7 +28,10 @@ let favoritosSet = new Set();
 let carregando = true;
 let erroCarga = null;
 let recuperandoSenha = false;
+/* Papel da conta: administrador não usa as áreas de cliente
+   (encontrar meu carro, favoritos, simulação de orçamento). */
 let voltarPara = null;       // rota para retornar após o login
+const ehAdmin = () => Boolean(usuario && perfil && perfil.is_admin);
 
 const $ = s => document.querySelector(s);
 const app = $('#app');
@@ -275,8 +278,9 @@ function cardCarro(c, orcamento) {
     (local ? '<br>' + esc(local) : '') + '</p>' +
     '<p class="preco">' + brl(c.preco) + '</p>' +
     '<div class="acoes"><a class="btn btn-roxo" href="#/carro/' + c.id + '">Ver detalhes</a>' +
-    '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav + '">' +
-    (fav ? '❤ Favoritado' : '♡ Favoritar') + '</button></div>' +
+    (ehAdmin() ? ''
+      : '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav + '">' +
+        (fav ? '❤ Favoritado' : '♡ Favoritar') + '</button>') + '</div>' +
     '</div></article>';
 }
 
@@ -341,8 +345,8 @@ function telaInicio() {
     seloHero = '<span class="selo">Novos carros chegando em breve</span>';
     vitrine = '<div class="estado"><h2>Os primeiros carros estão a caminho</h2>' +
       '<p>Estamos preparando a vitrine. Cadastre-se para ser avisado e, se você vende, anuncie o seu carro.</p>' +
-      '<p><a class="btn btn-roxo" href="' + (usuario ? '#/anunciar' : '#/cadastrar') + '">' +
-      (usuario ? 'Anunciar meu carro' : 'Criar minha conta') + '</a></p></div>';
+      '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : usuario ? '#/anunciar' : '#/cadastrar') + '">' +
+      (ehAdmin() ? 'Gerenciar carros' : usuario ? 'Anunciar meu carro' : 'Criar minha conta') + '</a></p></div>';
   } else {
     const menor = Math.min(...veiculos.map(c => Number(c.preco)));
     seloHero = '<span class="selo">' + veiculos.length +
@@ -351,23 +355,33 @@ function telaInicio() {
     const destaques = veiculos.filter(c => c.destaque);
     const lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
     vitrine = '<div class="grade">' + lista.map(c => cardCarro(c)).join('') + '</div>' +
-      '<p style="margin-top:1.2rem"><a class="btn" href="#/buscar">Ver todos os ' + veiculos.length +
-      (veiculos.length === 1 ? ' carro' : ' carros') + '</a></p>';
+      '<p style="margin-top:1.2rem"><a class="btn" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
+      (ehAdmin() ? 'Gerenciar carros na Administração' : 'Ver todos os ' + veiculos.length +
+      (veiculos.length === 1 ? ' carro' : ' carros')) + '</a></p>';
   }
+  const admin = ehAdmin();
   app.innerHTML =
     '<section class="hero">' + seloHero +
     '<h1>Encontre o carro ideal para você.</h1>' +
-    '<p>Seu próximo carro está mais perto do que você imagina. Escolha seu orçamento e descubra as melhores opções.</p>' +
+    '<p>' + (admin
+      ? 'Você está na conta de administrador. Acompanhe a vitrine e gerencie usuários e anúncios na Administração.'
+      : 'Seu próximo carro está mais perto do que você imagina. Escolha seu orçamento e descubra as melhores opções.') + '</p>' +
     '<div class="acoes"><a class="btn btn-roxo btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
-    '<a class="btn btn-grande" href="' + (usuario ? '#/buscar' : '#/conta') + '">Encontrar meu carro</a></div></section>' +
-    (usuario ? htmlSimulador() : '') +
+    (admin
+      ? '<a class="btn btn-grande" href="#/admin">Administração</a>'
+      : '<a class="btn btn-grande" href="' + (usuario ? '#/buscar' : '#/conta') + '">Encontrar meu carro</a>') +
+    '</div></section>' +
+    (usuario && !admin ? htmlSimulador() : '') +
     '<section class="secao" id="vitrine"><h2>Carros disponíveis para compra</h2>' +
-    '<p class="sub">Confira as opções em destaque e fale direto com o vendedor.</p>' + vitrine + '</section>' +
+    '<p class="sub">' + (admin
+      ? 'Vitrine como o cliente vê. Para adicionar, editar ou remover anúncios, use a Administração.'
+      : 'Confira as opções em destaque e fale direto com o vendedor.') + '</p>' + vitrine + '</section>' +
+    (admin ? '' :
     '<section class="secao"><h2>Como funciona</h2><div class="passos">' +
     '<div class="passo"><p class="num">1</p><h3>Defina seu orçamento</h3><p>Entre na sua conta e arraste o seletor até quanto pretende investir.</p></div>' +
     '<div class="passo"><p class="num">2</p><h3>Compare as opções</h3><p>Veja os carros dentro do orçamento, filtre e ordene do seu jeito.</p></div>' +
     '<div class="passo"><p class="num">3</p><h3>Fale com o vendedor</h3><p>Abra os detalhes, favorite e mostre interesse no carro ideal.</p></div>' +
-    '</div></section>';
+    '</div></section>');
   ligarSimulador(null); ligarFavoritos(app); ligarTentarDeNovo();
 }
 
@@ -469,10 +483,11 @@ function telaDetalhe(id) {
   const c = veiculos.find(x => String(x.id) === String(id));
   if (!c) {
     app.innerHTML = '<h1>Carro não encontrado</h1><p>Este anúncio pode ter sido vendido ou pausado pelo vendedor.</p>' +
-      '<p><a class="btn btn-roxo" href="#/buscar">Ver carros disponíveis</a></p>';
+      '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
+      (ehAdmin() ? 'Gerenciar carros' : 'Ver carros disponíveis') + '</a></p>';
     return;
   }
-  if (usuario) {
+  if (usuario && !ehAdmin()) {
     sb.from('recentes').upsert(
       { usuario_id: usuario.id, veiculo_id: c.id, visto_em: new Date().toISOString() },
       { onConflict: 'usuario_id,veiculo_id' }
@@ -483,7 +498,9 @@ function telaDetalhe(id) {
   const local = cidadeUf(c);
   const equipamentos = Array.isArray(c.equipamentos) ? c.equipamentos.filter(Boolean) : [];
   app.innerHTML =
-    '<p><a href="#/buscar">← Voltar para a busca</a></p><div class="detalhe"><div class="galeria">' +
+    '<p><a href="' + (ehAdmin() ? '#/' : '#/buscar') + '">' +
+    (ehAdmin() ? '← Voltar para o início' : '← Voltar para a busca') +
+    '</a></p><div class="detalhe"><div class="galeria">' +
     (fotos.length
       ? '<img id="foto-principal" src="' + esc(fotos[0]) + '" alt="' + esc(nomeCarro(c)) + ' ' + esc(c.ano) + '">' +
         (fotos.length > 1
@@ -511,13 +528,18 @@ function telaDetalhe(id) {
       ? '<h2>Itens e equipamentos</h2><ul>' + equipamentos.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>'
       : '') +
     '<div class="acoes">' +
-    '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav + '">' +
-    (fav ? '❤ Favoritado' : '♡ Adicionar aos favoritos') + '</button>' +
+    (ehAdmin()
+      ? '<a class="btn btn-roxo" href="#/admin?aba=carros">Gerenciar na Administração</a>' +
+        '<a class="btn" href="#/editar/' + c.id + '">Editar anúncio</a>'
+      : '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav + '">' +
+        (fav ? '❤ Favoritado' : '♡ Adicionar aos favoritos') + '</button>') +
     '<button class="btn" type="button" id="btn-compartilhar">Compartilhar veículo</button>' +
-    '<button class="btn btn-roxo" type="button" id="btn-interesse">Tenho interesse</button>' +
-    '<button class="btn" type="button" id="btn-vendedor">Falar com vendedor</button></div>' +
+    (ehAdmin() ? ''
+      : '<button class="btn btn-roxo" type="button" id="btn-interesse">Tenho interesse</button>' +
+        '<button class="btn" type="button" id="btn-vendedor">Falar com vendedor</button>') + '</div>' +
     '<div id="area-interesse"></div>' +
     '</div></div>' +
+    (ehAdmin() ? '' :
     '<section class="secao simulador" aria-labelledby="fin-titulo"><h2 id="fin-titulo">Simulação de financiamento</h2>' +
     (usuario
       ? '<p class="sub">Estimativa com taxa ilustrativa de 1,49% ao mês. Simulação sem compromisso, condições sujeitas à análise da instituição financeira.</p>' +
@@ -531,7 +553,7 @@ function telaDetalhe(id) {
         '<p class="nota" id="fin-detalhe" style="text-align:center"></p>'
       : '<p>A simulação de financiamento fica disponível após o login.</p>' +
         '<p><a class="btn btn-roxo" href="#/conta">Entrar / Cadastrar</a></p>') +
-    '</section>';
+    '</section>');
   ligarFavoritos(app);
   app.querySelectorAll('[data-foto]').forEach(b => b.addEventListener('click', () => {
     $('#foto-principal').src = fotos[+b.dataset.foto];
@@ -597,11 +619,13 @@ function telaDetalhe(id) {
       }
     });
   };
-  $('#btn-interesse').addEventListener('click', () => {
+  const btnInteresse = $('#btn-interesse');
+  if (btnInteresse) btnInteresse.addEventListener('click', () => {
     if (!usuario) { exigirLogin('Entre na sua conta para mostrar interesse e falar com o vendedor.'); return; }
     mostrarFormularioInteresse();
   });
-  $('#btn-vendedor').addEventListener('click', async () => {
+  const btnVendedor = $('#btn-vendedor');
+  if (btnVendedor) btnVendedor.addEventListener('click', async () => {
     if (!usuario) { exigirLogin('Entre na sua conta para falar com o vendedor.'); return; }
     if (!c.whatsapp) { mostrarFormularioInteresse(); return; }
     try {
@@ -613,7 +637,7 @@ function telaDetalhe(id) {
     } catch (e) { /* segue para o WhatsApp mesmo se o registro falhar */ }
     abrirWhatsApp(c);
   });
-  if (usuario) {
+  if (usuario && !ehAdmin()) {
     const calc = () => {
       const entrada = Math.min(Number(c.preco), Math.max(0, +$('#fin-entrada').value || 0));
       const meses = +$('#fin-meses').value, taxa = 0.0149, principal = Number(c.preco) - entrada;
@@ -997,9 +1021,13 @@ function telaConta() {
     (emailConfirmado ? '' : '<p class="nota">Confira sua caixa de entrada e clique no link de confirmação que enviamos.</p>') +
     (cadastroCompleto() ? ''
       : '<p class="nota">Faltam CPF, nascimento e consentimento para completar seu cadastro. ' +
-        'Você já pode navegar e favoritar; para anunciar um carro, complete antes.</p>' +
+        (ehAdmin() ? 'Complete para deixar sua conta de administrador em dia.</p>'
+                   : 'Você já pode navegar e favoritar; para anunciar um carro, complete antes.</p>') +
         '<p><a class="btn btn-roxo" href="#/completar-cadastro">Complete seu cadastro</a></p>') +
-    '<div class="acoes"><a class="btn btn-roxo" href="#/anunciar">Anunciar carro</a>' +
+    '<div class="acoes">' +
+    (ehAdmin()
+      ? '<a class="btn btn-roxo" href="#/admin">Administração</a>'
+      : '<a class="btn btn-roxo" href="#/anunciar">Anunciar carro</a>') +
     '<a class="btn" href="#/meus-carros">Meus carros</a>' +
     '<button class="btn" type="button" id="btn-instagram-painel">Conectar Instagram</button>' +
     '<button class="btn btn-fantasma" type="button" id="btn-sair">Sair</button></div></section>' +
@@ -1012,12 +1040,13 @@ function telaConta() {
     esc(perfil && perfil.instagram ? '@' + String(perfil.instagram).replace(/^@/, '') : '') + '"></div>' +
     '<p class="erro" id="perfil-erro" role="alert"></p>' +
     '<button class="btn btn-roxo" type="submit">Salvar perfil</button></form></section>' +
+    (ehAdmin() ? '' :
     '<section class="painel-card"><h2>Favoritos</h2>' +
     (favs.length
       ? favs.map(c => '<p><a href="#/carro/' + c.id + '">' + esc(nomeCarro(c)) + '</a> — ' + brl(c.preco) + '</p>').join('')
       : '<p class="nota">Nenhum favorito ainda.</p>') +
     '<p><a class="btn" href="#/favoritos">Ver favoritos</a></p></section>' +
-    '<section class="painel-card"><h2>Vistos recentemente</h2><div id="conta-recentes"><p class="nota">Carregando...</p></div></section>' +
+    '<section class="painel-card"><h2>Vistos recentemente</h2><div id="conta-recentes"><p class="nota">Carregando...</p></div></section>') +
     '<section class="painel-card"><h2>Interesses recebidos</h2><div id="conta-interesses"><p class="nota">Carregando...</p></div></section>' +
     '</div>' +
     '<section class="painel-card" style="margin-top:1.2rem"><h2>Excluir minha conta</h2>' +
@@ -1075,8 +1104,8 @@ function telaConta() {
 async function carregarRecentesEInteresses() {
   const elRecentes = $('#conta-recentes');
   const elInteresses = $('#conta-interesses');
-  if (!elRecentes || !usuario) return;
-  try {
+  if (!usuario) return;
+  if (elRecentes) try {
     const { data: recentes } = await sb.from('recentes').select('veiculo_id,visto_em')
       .eq('usuario_id', usuario.id).order('visto_em', { ascending: false }).limit(6);
     const ids = (recentes || []).map(r => r.veiculo_id);
@@ -1252,7 +1281,7 @@ function telaAdminAcessoRestrito() {
     '<a class="btn" href="#/conta">Minha conta</a></div></div>';
 }
 
-async function telaAdmin() {
+async function telaAdmin(params) {
   if (!usuario) { exigirLogin('Entre na sua conta para acessar a administração.'); return; }
   /* O perfil pode ainda estar carregando na primeira renderização:
      recarrega antes de negar, para não barrar o admin recém-logado. */
@@ -1264,7 +1293,8 @@ async function telaAdmin() {
     if (!usuario) { exigirLogin('Entre na sua conta para acessar a administração.'); return; }
   }
   if (!perfil || !perfil.is_admin) { telaAdminAcessoRestrito(); return; }
-  adminEstado.aba = 'resumo';
+  adminEstado.aba = ['resumo', 'usuarios', 'carros'].includes(params && params.get('aba'))
+    ? params.get('aba') : 'resumo';
   adminEstado.busca = '';
   adminEstado.pagina = 1;
   adminEstado.carros = null;
@@ -1317,6 +1347,7 @@ async function telaAdmin() {
     adminEstado.buscaCarro = e.target.value;
     if (adminEstado.carros) desenharCarrosAdmin();
   });
+  if (adminEstado.aba !== 'resumo') mostrarAba(adminEstado.aba);
   carregarResumoAdmin();
   carregarUsuariosAdmin();
 }
@@ -1950,15 +1981,25 @@ $('#install-banner-fechar').addEventListener('click', () => {
 
 /* ---------- roteador e inicialização ---------- */
 function atualizarMenu() {
+  const admin = ehAdmin();
+  /* Classe no body: o CSS reordena o menu do admin (Início +
+     Administração | Meus carros + Minha conta + Sair + Instalar). */
+  document.body.classList.toggle('eh-admin', admin);
   $('#menu-conta').innerHTML = usuario
     ? '<span class="rotulo-longo">Minha conta</span><span class="rotulo-curto">Conta</span>'
     : '<span class="rotulo-longo">Entrar / Cadastrar</span><span class="rotulo-curto">Entrar</span>';
-  $('#menu-anunciar').hidden = !usuario;
+  /* Áreas de cliente comprador: fora do menu do administrador.
+     Anunciar continua acessível pela Administração → Carros. */
+  const menuEncontrar = $('#menu-encontrar');
+  if (menuEncontrar) menuEncontrar.hidden = admin;
+  const menuFavoritos = $('#menu-favoritos');
+  if (menuFavoritos) menuFavoritos.hidden = admin;
+  $('#menu-anunciar').hidden = !usuario || admin;
   $('#menu-meus-carros').hidden = !usuario;
   const menuSair = $('#menu-sair');
   if (menuSair) menuSair.hidden = !usuario;
   const menuAdmin = $('#menu-admin');
-  if (menuAdmin) menuAdmin.hidden = !(usuario && perfil && perfil.is_admin);
+  if (menuAdmin) menuAdmin.hidden = !admin;
 }
 function render() {
   atualizarMenu(); atualizarBotoesInstalar();
@@ -1967,6 +2008,12 @@ function render() {
   const caminho = partes[0];
   const params = new URLSearchParams(partes[1] || '');
   if (recuperandoSenha && caminho !== '/nova-senha') { telaNovaSenha(); window.scrollTo(0, 0); return; }
+  /* Admin não usa as áreas de cliente: link direto cai na Administração. */
+  if (ehAdmin() && (caminho === '/buscar' || caminho === '/favoritos')) {
+    toast('Essa área é dos clientes compradores. Você está na conta de administrador.');
+    location.hash = '#/admin';
+    return;
+  }
   if (!CONFIG_OK && !PAGINAS[caminho.slice(1)]) { telaConfiguracaoPendente(); window.scrollTo(0, 0); return; }
   if (caminho === 'vitrine') {
     const el = $('#vitrine');
@@ -1983,7 +2030,7 @@ function render() {
   else if (caminho === '/recuperar') telaRecuperar();
   else if (caminho === '/nova-senha') telaNovaSenha();
   else if (caminho === '/meus-carros') telaMeusCarros();
-  else if (caminho === '/admin') telaAdmin();
+  else if (caminho === '/admin') telaAdmin(params);
   else if (caminho === '/anunciar') telaAnunciar();
   else if (caminho.startsWith('/editar/')) telaEditar(decodeURIComponent(caminho.split('/')[2] || ''));
   else if (PAGINAS[caminho.slice(1)]) telaPagina(caminho.slice(1));
