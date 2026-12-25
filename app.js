@@ -1053,6 +1053,440 @@ async function telaMeusCarros() {
   }
 }
 
+/* ---------- administração (somente administradores) ---------- */
+const adminEstado = {
+  aba: 'resumo', busca: '', pagina: 1, porPagina: 20,
+  usuarios: [], totalUsuarios: 0, carros: null, buscaCarro: ''
+};
+
+/* Chama a Edge Function "admin" (o JWT da sessão vai automático) e
+   devolve os dados ou lança Error com mensagem em PT-BR. O erro pode
+   vir no campo error do invoke (com o corpo JSON em error.context)
+   e/ou no campo erro dos dados. */
+async function chamarAdmin(body) {
+  if (!sb) throw new Error('Serviço indisponível no momento. Tente novamente em instantes.');
+  let resp;
+  try {
+    resp = await sb.functions.invoke('admin', { body });
+  } catch (e) {
+    throw new Error(traduzErro(e));
+  }
+  const data = resp && resp.data;
+  const error = resp && resp.error;
+  if (error) {
+    let mensagem = data && data.erro;
+    if (!mensagem && error.context && typeof error.context.json === 'function') {
+      try {
+        const corpo = await error.context.json();
+        mensagem = corpo && (corpo.erro || corpo.error || corpo.message);
+      } catch (e) { /* corpo do erro não é JSON: usa a tradução abaixo */ }
+    }
+    throw new Error(mensagem || traduzErro(error));
+  }
+  if (data && data.erro) throw new Error(data.erro);
+  return data || {};
+}
+
+function telaAdminAcessoRestrito() {
+  app.innerHTML =
+    '<div class="estado admin-restrito"><span class="selo">Administração</span>' +
+    '<h1>Acesso restrito</h1>' +
+    '<p>Esta área é exclusiva para administradores do BUY CAR. ' +
+    'Se você acredita que deveria ter acesso, fale com a equipe responsável pela plataforma.</p>' +
+    '<div class="acoes" style="justify-content:center">' +
+    '<a class="btn btn-roxo" href="#/">Voltar ao início</a>' +
+    '<a class="btn" href="#/conta">Minha conta</a></div></div>';
+}
+
+async function telaAdmin() {
+  if (!usuario) { exigirLogin('Entre na sua conta para acessar a administração.'); return; }
+  /* O perfil pode ainda estar carregando na primeira renderização:
+     recarrega antes de negar, para não barrar o admin recém-logado. */
+  if (!perfil) {
+    app.innerHTML = '<h1>Administração</h1>' + htmlCarregando('Carregando sua conta...');
+    await carregarPerfilEFavoritos();
+    atualizarMenu();
+    if (!location.hash.startsWith('#/admin')) return;
+    if (!usuario) { exigirLogin('Entre na sua conta para acessar a administração.'); return; }
+  }
+  if (!perfil || !perfil.is_admin) { telaAdminAcessoRestrito(); return; }
+  adminEstado.aba = 'resumo';
+  adminEstado.busca = '';
+  adminEstado.pagina = 1;
+  adminEstado.carros = null;
+  adminEstado.buscaCarro = '';
+  app.innerHTML =
+    '<h1>Administração</h1>' +
+    '<p class="sub">Gerencie pessoas com acesso, anúncios e acompanhe os números do BUY CAR.</p>' +
+    '<div class="admin-abas" role="tablist" aria-label="Seções da administração">' +
+    '<button class="btn admin-aba ativa" type="button" role="tab" aria-selected="true" data-admin-aba="resumo">Resumo</button>' +
+    '<button class="btn admin-aba" type="button" role="tab" aria-selected="false" data-admin-aba="usuarios">Usuários</button>' +
+    '<button class="btn admin-aba" type="button" role="tab" aria-selected="false" data-admin-aba="carros">Carros</button>' +
+    '</div>' +
+    '<section class="admin-secao" id="admin-secao-resumo" aria-label="Resumo">' +
+    '<div id="admin-resumo-conteudo">' + htmlCarregando('Carregando o resumo...') + '</div></section>' +
+    '<section class="admin-secao" id="admin-secao-usuarios" aria-label="Usuários" hidden>' +
+    '<form class="admin-busca" id="admin-busca-usuarios">' +
+    '<div class="campo"><label for="admin-busca-texto">Buscar por nome ou e-mail</label>' +
+    '<input type="text" id="admin-busca-texto" placeholder="Ex.: Maria ou maria@email.com" autocomplete="off"></div>' +
+    '<button class="btn btn-roxo" type="submit">Buscar</button></form>' +
+    '<div id="admin-usuarios-lista">' + htmlCarregando('Carregando usuários...') + '</div>' +
+    '<div class="admin-paginacao" id="admin-usuarios-paginacao"></div></section>' +
+    '<section class="admin-secao" id="admin-secao-carros" aria-label="Carros" hidden>' +
+    '<div class="admin-carros-topo">' +
+    '<div class="campo"><label for="admin-busca-carro">Buscar por marca ou modelo</label>' +
+    '<input type="text" id="admin-busca-carro" placeholder="Ex.: Fiat Argo" autocomplete="off"></div>' +
+    '<a class="btn btn-roxo" href="#/anunciar">Adicionar carro</a></div>' +
+    '<div id="admin-carros-lista">' + htmlCarregando('Carregando todos os anúncios...') + '</div></section>';
+  const mostrarAba = aba => {
+    adminEstado.aba = aba;
+    app.querySelectorAll('[data-admin-aba]').forEach(b => {
+      const ativa = b.dataset.adminAba === aba;
+      b.classList.toggle('ativa', ativa);
+      b.setAttribute('aria-selected', String(ativa));
+    });
+    ['resumo', 'usuarios', 'carros'].forEach(nome => {
+      const secao = $('#admin-secao-' + nome);
+      if (secao) secao.hidden = nome !== aba;
+    });
+    if (aba === 'carros' && adminEstado.carros === null) carregarCarrosAdmin();
+  };
+  app.querySelectorAll('[data-admin-aba]').forEach(b =>
+    b.addEventListener('click', () => mostrarAba(b.dataset.adminAba)));
+  $('#admin-busca-usuarios').addEventListener('submit', e => {
+    e.preventDefault();
+    adminEstado.busca = $('#admin-busca-texto').value.trim();
+    adminEstado.pagina = 1;
+    carregarUsuariosAdmin();
+  });
+  $('#admin-busca-carro').addEventListener('input', e => {
+    adminEstado.buscaCarro = e.target.value;
+    if (adminEstado.carros) desenharCarrosAdmin();
+  });
+  carregarResumoAdmin();
+  carregarUsuariosAdmin();
+}
+
+async function carregarResumoAdmin() {
+  const el = $('#admin-resumo-conteudo');
+  if (!el) return;
+  el.innerHTML = htmlCarregando('Carregando o resumo...');
+  try {
+    const r = await chamarAdmin({ acao: 'resumo' });
+    const atual = $('#admin-resumo-conteudo');
+    if (!atual) return;
+    const carros = r.carros || {};
+    const numero = v => Number(v || 0).toLocaleString('pt-BR');
+    const cartoes = [
+      [r.total_usuarios, 'Pessoas com acesso criado'],
+      [r.total_admins, 'Administradores'],
+      [carros.ativo, 'Carros ativos'],
+      [carros.pausado, 'Carros pausados'],
+      [carros.vendido, 'Carros vendidos'],
+      [r.total_interesses, 'Interesses recebidos']
+    ];
+    const recentes = Array.isArray(r.recentes) ? r.recentes : [];
+    atual.innerHTML =
+      '<div class="admin-resumo-grade">' +
+      cartoes.map(c =>
+        '<div class="admin-cartao"><p class="admin-cartao-numero">' + numero(c[0]) + '</p>' +
+        '<p class="admin-cartao-rotulo">' + esc(c[1]) + '</p></div>').join('') +
+      '</div>' +
+      '<section class="secao"><h2>Cadastros recentes</h2>' +
+      (recentes.length
+        ? '<ul class="admin-recentes">' + recentes.map(u =>
+            '<li><div><strong>' + esc(u.nome || 'Sem nome') + '</strong><br>' +
+            '<span class="admin-recente-email">' + esc(u.email || '—') + '</span></div>' +
+            '<span class="admin-recente-data">' + esc(dataFmt(u.criado_em) || '—') + '</span></li>').join('') + '</ul>'
+        : '<p class="nota">Nenhum cadastro recente.</p>') +
+      '</section>';
+  } catch (e) {
+    const atual = $('#admin-resumo-conteudo');
+    if (!atual) return;
+    atual.innerHTML =
+      '<div class="estado" role="alert"><h2>Não conseguimos carregar o resumo</h2>' +
+      '<p>' + esc(e.message || traduzErro(e)) + '</p>' +
+      '<button class="btn btn-roxo" type="button" id="admin-resumo-tentar">Tentar de novo</button></div>';
+    const b = $('#admin-resumo-tentar');
+    if (b) b.addEventListener('click', carregarResumoAdmin);
+  }
+}
+
+async function carregarUsuariosAdmin() {
+  const el = $('#admin-usuarios-lista');
+  if (!el) return;
+  el.innerHTML = htmlCarregando('Carregando usuários...');
+  const pag = $('#admin-usuarios-paginacao');
+  if (pag) pag.innerHTML = '';
+  try {
+    const r = await chamarAdmin({
+      acao: 'listar_usuarios',
+      busca: adminEstado.busca,
+      pagina: adminEstado.pagina,
+      por_pagina: adminEstado.porPagina
+    });
+    adminEstado.usuarios = Array.isArray(r.usuarios) ? r.usuarios : [];
+    adminEstado.totalUsuarios = Number(r.total || 0);
+    if (r.pagina) adminEstado.pagina = Number(r.pagina);
+    if (r.por_pagina) adminEstado.porPagina = Number(r.por_pagina);
+    /* Página esvaziada (ex.: exclusão do último item): volta uma página. */
+    if (!adminEstado.usuarios.length && adminEstado.pagina > 1 && adminEstado.totalUsuarios > 0) {
+      adminEstado.pagina--;
+      return carregarUsuariosAdmin();
+    }
+    desenharUsuariosAdmin();
+  } catch (e) {
+    const atual = $('#admin-usuarios-lista');
+    if (!atual) return;
+    atual.innerHTML =
+      '<div class="estado" role="alert"><h2>Não conseguimos carregar os usuários</h2>' +
+      '<p>' + esc(e.message || traduzErro(e)) + '</p>' +
+      '<button class="btn btn-roxo" type="button" id="admin-usuarios-tentar">Tentar de novo</button></div>';
+    const b = $('#admin-usuarios-tentar');
+    if (b) b.addEventListener('click', carregarUsuariosAdmin);
+  }
+}
+
+function linhaUsuarioAdmin(u) {
+  const souEu = Boolean(usuario && String(u.id) === String(usuario.id));
+  const selos =
+    (u.is_admin ? '<span class="selo admin-selo-admin">Admin</span>' : '') +
+    (u.banido ? '<span class="selo admin-selo-banido">Banido</span>' : '') +
+    (souEu ? '<span class="selo selo-ok">Você</span>' : '');
+  const acoes = souEu
+    ? '<span class="admin-nota-voce">Você — ações sobre a própria conta não ficam disponíveis aqui.</span>'
+    : '<div class="admin-acoes-usuario">' +
+      '<button class="btn admin-btn-acao" type="button" data-admin-acao="admin" data-usuario-id="' + esc(u.id) + '">' +
+      (u.is_admin ? 'Remover admin' : 'Tornar admin') + '</button>' +
+      '<button class="btn admin-btn-acao" type="button" data-admin-acao="senha" data-usuario-id="' + esc(u.id) + '">Redefinir senha</button>' +
+      '<button class="btn admin-btn-acao' + (u.banido ? '' : ' btn-perigo') + '" type="button" data-admin-acao="' +
+      (u.banido ? 'desbanir' : 'banir') + '" data-usuario-id="' + esc(u.id) + '">' +
+      (u.banido ? 'Desbanir' : 'Banir') + '</button>' +
+      '<button class="btn btn-perigo admin-btn-acao" type="button" data-admin-acao="excluir" data-usuario-id="' + esc(u.id) + '">Excluir</button>' +
+      '</div>';
+  return '<tr>' +
+    '<td data-rotulo="Nome"><div class="admin-usuario-nome"><strong>' + esc(u.nome || 'Sem nome') + '</strong>' + selos + '</div></td>' +
+    '<td data-rotulo="E-mail" class="admin-celula-email">' + esc(u.email || '—') + '</td>' +
+    '<td data-rotulo="CPF">' + esc(u.cpf_mascarado || '—') + '</td>' +
+    '<td data-rotulo="Cadastro">' + esc(dataFmt(u.criado_em) || '—') + '</td>' +
+    '<td data-rotulo="Último acesso">' + esc(u.ultimo_login ? (dataFmt(u.ultimo_login) || '—') : 'Nunca') + '</td>' +
+    '<td data-rotulo="E-mail confirmado">' +
+    (u.email_confirmado ? '<span class="selo selo-ok">Sim</span>' : '<span class="selo">Não</span>') + '</td>' +
+    '<td data-rotulo="Ações" class="admin-celula-acoes">' + acoes + '</td></tr>';
+}
+
+function desenharUsuariosAdmin() {
+  const el = $('#admin-usuarios-lista');
+  if (!el) return;
+  if (!adminEstado.usuarios.length) {
+    el.innerHTML =
+      '<div class="estado"><h2>Nenhum usuário encontrado</h2><p>' +
+      (adminEstado.busca
+        ? 'Nenhum cadastro corresponde à busca. Tente outro nome ou e-mail.'
+        : 'Ainda não há pessoas com acesso criado.') +
+      '</p></div>';
+  } else {
+    el.innerHTML =
+      '<div class="admin-tabela-wrap"><table class="admin-tabela"><thead><tr>' +
+      '<th>Nome</th><th>E-mail</th><th>CPF</th><th>Cadastro</th><th>Último acesso</th>' +
+      '<th>E-mail confirmado</th><th>Ações</th></tr></thead><tbody>' +
+      adminEstado.usuarios.map(linhaUsuarioAdmin).join('') +
+      '</tbody></table></div>';
+  }
+  const totalPaginas = Math.max(1, Math.ceil(adminEstado.totalUsuarios / adminEstado.porPagina));
+  const pag = $('#admin-usuarios-paginacao');
+  if (pag) {
+    pag.innerHTML =
+      '<button class="btn" type="button" id="admin-pagina-anterior"' +
+      (adminEstado.pagina <= 1 ? ' disabled' : '') + '>Anterior</button>' +
+      '<span class="admin-paginacao-info">Página ' + adminEstado.pagina + ' de ' + totalPaginas +
+      ' · ' + adminEstado.totalUsuarios + (adminEstado.totalUsuarios === 1 ? ' usuário' : ' usuários') + '</span>' +
+      '<button class="btn" type="button" id="admin-pagina-proxima"' +
+      (adminEstado.pagina >= totalPaginas ? ' disabled' : '') + '>Próxima</button>';
+    const anterior = $('#admin-pagina-anterior');
+    const proxima = $('#admin-pagina-proxima');
+    if (anterior) anterior.addEventListener('click', () => {
+      if (adminEstado.pagina > 1) { adminEstado.pagina--; carregarUsuariosAdmin(); }
+    });
+    if (proxima) proxima.addEventListener('click', () => {
+      if (adminEstado.pagina < totalPaginas) { adminEstado.pagina++; carregarUsuariosAdmin(); }
+    });
+  }
+  el.querySelectorAll('[data-admin-acao]').forEach(b =>
+    b.addEventListener('click', () => acaoUsuarioAdmin(b)));
+}
+
+function recarregarResumoEUsuariosAdmin() {
+  return Promise.all([carregarResumoAdmin(), carregarUsuariosAdmin()]);
+}
+
+async function acaoUsuarioAdmin(botao) {
+  const u = adminEstado.usuarios.find(x => String(x.id) === String(botao.dataset.usuarioId));
+  if (!u) return;
+  const acao = botao.dataset.adminAcao;
+  if (acao === 'senha') { abrirModalSenhaAdmin(u); return; }
+  if (acao === 'excluir') { abrirModalExcluirUsuarioAdmin(u); return; }
+  const botoes = [...document.querySelectorAll('[data-admin-acao]')];
+  botoes.forEach(b => { b.disabled = true; });
+  try {
+    if (acao === 'admin') {
+      await chamarAdmin({ acao: 'definir_admin', usuario_id: u.id, admin: !u.is_admin });
+      toast(u.is_admin
+        ? 'Permissão de administrador removida de ' + (u.nome || u.email) + '.'
+        : (u.nome || u.email) + ' agora é administrador.');
+    } else if (acao === 'banir' || acao === 'desbanir') {
+      await chamarAdmin({ acao, usuario_id: u.id });
+      toast(acao === 'banir'
+        ? (u.nome || u.email) + ' foi banido e não consegue mais entrar.'
+        : (u.nome || u.email) + ' foi desbanido e já pode entrar novamente.');
+    }
+    await recarregarResumoEUsuariosAdmin();
+  } catch (e) {
+    toast(e.message || traduzErro(e));
+    botoes.forEach(b => { b.disabled = false; });
+  }
+}
+
+function abrirModalSenhaAdmin(u) {
+  modal('Redefinir senha',
+    '<p>Como você quer redefinir a senha de <strong>' + esc(u.nome || u.email || 'usuário') + '</strong>' +
+    (u.email ? ' (' + esc(u.email) + ')' : '') + '?</p>' +
+    '<div class="acoes" style="flex-direction:column;align-items:stretch">' +
+    '<button class="btn btn-roxo" type="button" id="admin-senha-email">Enviar link por e-mail</button>' +
+    '<button class="btn" type="button" id="admin-senha-temporaria">Gerar senha temporária</button></div>' +
+    '<p class="nota">O link vai para o e-mail cadastrado e a própria pessoa cria a nova senha. ' +
+    'A senha temporária aparece uma única vez aqui, para você repassar.</p>' +
+    '<p class="erro" id="admin-senha-erro" role="alert"></p>');
+  $('#modal-fechar').textContent = 'Cancelar';
+  const executar = async modo => {
+    const btnEmail = $('#admin-senha-email');
+    const btnTemp = $('#admin-senha-temporaria');
+    if (btnEmail) btnEmail.disabled = true;
+    if (btnTemp) btnTemp.disabled = true;
+    try {
+      const r = await chamarAdmin({ acao: 'redefinir_senha', usuario_id: u.id, modo });
+      if (modo === 'temporaria') {
+        if (!r.senha_temporaria)
+          throw new Error('A senha temporária não foi retornada. Tente novamente.');
+        await recarregarResumoEUsuariosAdmin();
+        mostrarSenhaTemporariaAdmin(u, r.senha_temporaria);
+      } else {
+        $('#modal').hidden = true;
+        toast('Link de redefinição enviado para ' + (u.email || 'o e-mail cadastrado') + '.');
+        await recarregarResumoEUsuariosAdmin();
+      }
+    } catch (e) {
+      const erro = $('#admin-senha-erro');
+      if (erro) erro.textContent = e.message || traduzErro(e);
+      if (btnEmail) btnEmail.disabled = false;
+      if (btnTemp) btnTemp.disabled = false;
+    }
+  };
+  $('#admin-senha-email').addEventListener('click', () => executar('email'));
+  $('#admin-senha-temporaria').addEventListener('click', () => executar('temporaria'));
+}
+
+function mostrarSenhaTemporariaAdmin(u, senha) {
+  modal('Senha temporária',
+    '<p>Senha temporária de <strong>' + esc(u.nome || u.email || 'usuário') + '</strong>:</p>' +
+    '<div class="campo"><label for="admin-senha-temporaria-valor">Senha temporária</label>' +
+    '<input type="text" id="admin-senha-temporaria-valor" class="admin-senha-temp" readonly value="' + esc(senha) + '"></div>' +
+    '<p class="admin-aviso">Repasse esta senha para a pessoa e peça para ela trocar no primeiro acesso. ' +
+    'Ela é exibida <strong>uma única vez</strong> e não poderá ser consultada depois.</p>' +
+    '<div class="acoes"><button class="btn btn-roxo" type="button" id="admin-copiar-senha">Copiar</button></div>');
+  const campo = $('#admin-senha-temporaria-valor');
+  if (campo) { campo.focus(); campo.select(); }
+  $('#admin-copiar-senha').addEventListener('click', async () => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        await navigator.clipboard.writeText(senha);
+      else { campo.focus(); campo.select(); document.execCommand('copy'); }
+      toast('Senha temporária copiada.');
+    } catch (e) {
+      if (campo) { campo.focus(); campo.select(); }
+      toast('Não conseguimos copiar automaticamente. Selecione a senha e copie manualmente.');
+    }
+  });
+}
+
+function abrirModalExcluirUsuarioAdmin(u) {
+  modalConfirmar('Excluir usuário',
+    '<p>Excluir <strong>' + esc(u.nome || 'Sem nome') + '</strong>' +
+    (u.email ? ' (' + esc(u.email) + ')' : '') +
+    ' apaga a conta e o acesso dessa pessoa. Essa ação <strong>não pode ser desfeita</strong>.</p>' +
+    '<div class="campo"><label for="admin-excluir-confirmacao">Digite EXCLUIR para confirmar</label>' +
+    '<input type="text" id="admin-excluir-confirmacao" autocomplete="off"></div>' +
+    '<p class="erro" id="admin-excluir-erro" role="alert"></p>',
+    'Excluir definitivamente',
+    async () => {
+      if ($('#admin-excluir-confirmacao').value.trim() !== 'EXCLUIR') {
+        $('#admin-excluir-erro').textContent = 'Digite EXCLUIR para confirmar.';
+        return false;
+      }
+      try {
+        await chamarAdmin({ acao: 'excluir_usuario', usuario_id: u.id });
+      } catch (e) {
+        $('#admin-excluir-erro').textContent = e.message || traduzErro(e);
+        return false;
+      }
+      toast('Usuário excluído.');
+      await recarregarResumoEUsuariosAdmin();
+      return true;
+    });
+  const campo = $('#admin-excluir-confirmacao');
+  if (campo) campo.focus();
+}
+
+async function carregarCarrosAdmin() {
+  const el = $('#admin-carros-lista');
+  if (!el) return;
+  el.innerHTML = htmlCarregando('Carregando todos os anúncios...');
+  try {
+    const { data, error } = await sb.from('veiculos').select('*')
+      .order('criado_em', { ascending: false });
+    if (error) throw error;
+    adminEstado.carros = data || [];
+    desenharCarrosAdmin();
+  } catch (e) {
+    adminEstado.carros = null;
+    const atual = $('#admin-carros-lista');
+    if (!atual) return;
+    atual.innerHTML =
+      '<div class="estado" role="alert"><h2>Não conseguimos carregar os anúncios</h2>' +
+      '<p>' + esc(traduzErro(e)) + '</p>' +
+      '<button class="btn btn-roxo" type="button" id="admin-carros-tentar">Tentar de novo</button></div>';
+    const b = $('#admin-carros-tentar');
+    if (b) b.addEventListener('click', carregarCarrosAdmin);
+  }
+}
+const normalizarBuscaAdmin = s =>
+  String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function desenharCarrosAdmin() {
+  const el = $('#admin-carros-lista');
+  if (!el || !adminEstado.carros) return;
+  if (!adminEstado.carros.length) {
+    el.innerHTML =
+      '<div class="estado"><h2>Nenhum veículo cadastrado ainda</h2>' +
+      '<p>Adicione o primeiro carro para ele aparecer na vitrine.</p>' +
+      '<p><a class="btn btn-roxo" href="#/anunciar">Adicionar carro</a></p></div>';
+    return;
+  }
+  const termo = normalizarBuscaAdmin(adminEstado.buscaCarro.trim());
+  const lista = adminEstado.carros.filter(c =>
+    !termo || normalizarBuscaAdmin(nomeCarro(c)).includes(termo));
+  el.innerHTML =
+    '<p class="sub" aria-live="polite">' + lista.length +
+    (lista.length === 1 ? ' anúncio' : ' anúncios') +
+    (termo ? ' para “' + esc(adminEstado.buscaCarro.trim()) + '”' : ' no total') + '.</p>' +
+    (lista.length
+      ? '<div class="lista-meus">' + lista.map(itemMeuCarro).join('') + '</div>'
+      : '<div class="estado"><h2>Nenhum carro encontrado</h2><p>Tente outra marca ou modelo.</p></div>');
+  ligarAcoesMeusCarros(el, async () => {
+    await carregarCarrosAdmin();
+    carregarResumoAdmin();
+  });
+}
+
 function campoTexto(id, rotulo, valor, extra) {
   return '<div class="campo"><label for="' + id + '">' + rotulo + '</label>' +
     '<input type="text" id="' + id + '" value="' + esc(valor == null ? '' : valor) + '" ' + (extra || '') + '></div>';
@@ -1358,6 +1792,8 @@ function atualizarMenu() {
   $('#menu-conta').textContent = usuario ? 'Minha conta' : 'Entrar / Cadastrar';
   $('#menu-anunciar').hidden = !usuario;
   $('#menu-meus-carros').hidden = !usuario;
+  const menuAdmin = $('#menu-admin');
+  if (menuAdmin) menuAdmin.hidden = !(usuario && perfil && perfil.is_admin);
 }
 function render() {
   atualizarMenu(); atualizarBotoesInstalar();
@@ -1381,6 +1817,7 @@ function render() {
   else if (caminho === '/recuperar') telaRecuperar();
   else if (caminho === '/nova-senha') telaNovaSenha();
   else if (caminho === '/meus-carros') telaMeusCarros();
+  else if (caminho === '/admin') telaAdmin();
   else if (caminho === '/anunciar') telaAnunciar();
   else if (caminho.startsWith('/editar/')) telaEditar(decodeURIComponent(caminho.split('/')[2] || ''));
   else if (PAGINAS[caminho.slice(1)]) telaPagina(caminho.slice(1));

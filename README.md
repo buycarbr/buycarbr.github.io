@@ -20,6 +20,11 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
 - Painel do vendedor: anunciar, editar, pausar, reativar, marcar vendido e
   excluir carros, com upload de até 6 fotos e contato por WhatsApp
 - Interesses de compradores registrados e visíveis para o vendedor
+- Área do administrador (`#/admin`, só para `perfis.is_admin = true`): resumo
+  com total de pessoas com acesso criado, gestão de usuários (promover/remover
+  administrador, redefinir senha por link de e-mail ou senha temporária,
+  banir/desbanir, excluir) e gestão de todos os carros (adicionar, editar,
+  pausar, vendido, remover)
 - Funciona offline depois da primeira visita (app shell em cache)
 
 O CPF completo nunca é gravado: o banco guarda só a versão mascarada e um
@@ -36,6 +41,20 @@ resumo criptográfico (hash) para evitar contas duplicadas.
    Nunca coloque a chave `service_role` no frontend.
 3. No Supabase Auth, configure a URL do site e os redirects de e-mail para
    `https://buycarbr.github.io/`.
+4. Publique a Edge Function de administração (a chave `service_role` é
+   injetada automaticamente no ambiente da função; nenhum segredo manual):
+
+   ```bash
+   supabase functions deploy admin --project-ref <ref-do-projeto>
+   ```
+
+5. Depois que o administrador criar a conta pelo site, marque-o como admin
+   no SQL Editor do Supabase:
+
+   ```sql
+   update public.perfis set is_admin = true
+   where id = (select id from auth.users where email = '<e-mail do admin>');
+   ```
 
 Sem a configuração preenchida, o site mostra uma tela elegante de
 “preparando a vitrine” em vez de quebrar.
