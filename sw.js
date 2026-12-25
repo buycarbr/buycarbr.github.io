@@ -1,6 +1,6 @@
 'use strict';
 /* BUY CAR — service worker: cache do app shell e página offline em PT-BR. */
-const CACHE = 'buycar-v1';
+const CACHE = 'buycar-v2';
 const APP_SHELL = [
   '/',
   '/index.html',
