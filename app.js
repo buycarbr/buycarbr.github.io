@@ -965,13 +965,18 @@ function telaNovaSenha() {
 }
 
 async function sair() {
-  await sb.auth.signOut();
+  if (!sb) return;
+  const { error } = await sb.auth.signOut();
+  if (error) { toast(traduzErro(error)); return; }
+  /* Limpa todo o estado do usuário em memória (perfil, favoritos,
+     orçamento aplicado e retornos pendentes). Os recentes não ficam
+     guardados em memória: são buscados na conta a cada abertura. */
   usuario = null; perfil = null; favoritosSet = new Set();
-  orcamentoAplicado = null;
+  orcamentoAplicado = null; voltarPara = null; recuperandoSenha = false;
   atualizarMenu();
-  toast('Você saiu da conta.');
   location.hash = '#/';
   render();
+  toast('Você saiu da sua conta.');
 }
 
 /* ---------- minha conta ---------- */
@@ -1938,6 +1943,7 @@ async function instalar() {
 ['btn-instalar-topo', 'btn-instalar-rodape', 'install-banner-btn'].forEach(id => {
   const b = document.getElementById(id); if (b) b.addEventListener('click', instalar);
 });
+$('#menu-sair').addEventListener('click', sair);
 $('#install-banner-fechar').addEventListener('click', () => {
   store.set('install-dispensado', true); atualizarBotoesInstalar();
 });
@@ -1949,6 +1955,8 @@ function atualizarMenu() {
     : '<span class="rotulo-longo">Entrar / Cadastrar</span><span class="rotulo-curto">Entrar</span>';
   $('#menu-anunciar').hidden = !usuario;
   $('#menu-meus-carros').hidden = !usuario;
+  const menuSair = $('#menu-sair');
+  if (menuSair) menuSair.hidden = !usuario;
   const menuAdmin = $('#menu-admin');
   if (menuAdmin) menuAdmin.hidden = !(usuario && perfil && perfil.is_admin);
 }
