@@ -110,7 +110,6 @@ function htmlSimulador(){
       <button class="btn btn-fantasma" type="button" id="orc-reset">Reiniciar</button>
     </div>
     <p style="text-align:center"><button class="btn btn-roxo btn-grande" type="button" id="btn-encontrar">Encontrar meu carro</button></p>
-    <p class="nota" style="text-align:center">O seletor indica seu orçamento de compra — não é leilão nem lance.</p>
   </section>`;
 }
 function ligarSimulador(){
