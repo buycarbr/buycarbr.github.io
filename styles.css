@@ -12,7 +12,8 @@ a{color:var(--roxo-suave);text-decoration:none}
 a:hover{text-decoration:underline}
 img{max-width:100%;display:block}
 .topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1.2rem;background:rgba(5,4,6,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--borda)}
-.logo{font-weight:800;letter-spacing:.06em;color:#fff;font-size:1.15rem}
+.logo{display:inline-flex;align-items:center;gap:.5rem;font-weight:800;letter-spacing:.06em;color:#fff;font-size:1.15rem}
+.logo-img{width:2.4rem;height:2.4rem;border-radius:.55rem;box-shadow:0 6px 22px rgba(124,58,237,.55)}
 .logo-b{display:inline-grid;place-items:center;width:1.9rem;height:1.9rem;border-radius:.55rem;background:linear-gradient(135deg,var(--roxo),#4c1d95);box-shadow:0 6px 22px rgba(124,58,237,.55);margin-right:.35rem}
 .menu{display:flex;gap:1rem;flex-wrap:wrap;margin-left:auto}
 .menu a{color:var(--texto2);font-weight:600}
@@ -41,9 +42,6 @@ main{max-width:1180px;margin:0 auto;padding:1.2rem 1rem 3rem}
 .preco{font-size:1.35rem;font-weight:800;color:#fff;margin-top:auto}
 .selo{display:inline-block;font-size:.75rem;font-weight:700;padding:.18rem .55rem;border-radius:999px;background:rgba(168,85,247,.2);color:var(--roxo-suave);border:1px solid var(--borda)}
 .selo-ok{background:rgba(52,211,153,.15);color:var(--ok)}
-.marcas{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
-.marcas button{background:var(--cartao);color:var(--texto);border:1px solid var(--borda);border-radius:999px;padding:.55rem 1.1rem;font-weight:700;cursor:pointer}
-.marcas button:hover{border-color:var(--roxo-claro)}
 .passos{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;margin-top:1rem}
 .passo{background:var(--cartao);border:1px solid var(--borda);border-radius:1rem;padding:1.2rem;box-shadow:var(--sombra)}
 .passo .num{font-size:1.8rem;font-weight:800;color:var(--roxo-claro)}
@@ -92,3 +90,12 @@ input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
   .btn-instalar{margin-left:auto}
   .hero{padding-top:1.4rem}
 }
+
+.senha-wrap{position:relative}
+.senha-wrap input{padding-right:3rem}
+.olho{position:absolute;right:.35rem;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:2.4rem;height:2.4rem;border:0;border-radius:.6rem;background:transparent;color:var(--roxo-suave);cursor:pointer}
+.olho:hover{background:rgba(124,58,237,.18);color:#fff}
+.olho:focus-visible{outline:2px solid var(--roxo-claro);outline-offset:1px}
+.orcamento-aplicado{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:1.2rem 0 0;padding:.8rem 1rem;background:rgba(124,58,237,.16);border:1px solid var(--roxo);border-radius:1rem;color:var(--texto)}
+.orcamento-aplicado strong{color:#fff}
+.orcamento-aplicado .btn{padding:.4rem .9rem}

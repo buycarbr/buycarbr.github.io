@@ -3,19 +3,19 @@
    Contas e favoritos ficam apenas neste aparelho (localStorage). */
 
 const CARROS = [
-  {id:'uno',marca:'Fiat',modelo:'Uno Way 1.0',ano:2013,versao:'Way',km:142000,cambio:'Manual',combustivel:'Flex',preco:18900,img:'assets/cars/uno.svg',desc:'Popular econômico, ideal para o dia a dia e primeiro carro.',itens:['Ar-condicionado','Direção hidráulica','Vidros elétricos','Trava elétrica']},
-  {id:'gol',marca:'Volkswagen',modelo:'Gol 1.0 MPI',ano:2016,versao:'Trendline',km:118500,cambio:'Manual',combustivel:'Flex',preco:32900,img:'assets/cars/gol.svg',desc:'Hatch confiável, manutenção acessível e ótimo consumo.',itens:['Ar-condicionado','Direção elétrica','Airbag duplo','Freios ABS']},
-  {id:'onix',marca:'Chevrolet',modelo:'Onix LT 1.4',ano:2019,versao:'LT',km:86400,cambio:'Manual',combustivel:'Flex',preco:52900,img:'assets/cars/onix.svg',desc:'Um dos hatches mais vendidos do Brasil, completo e espaçoso.',itens:['Central multimídia','Ar-condicionado','Vidros elétricos','Sensor de ré']},
-  {id:'hb20',marca:'Hyundai',modelo:'HB20 Comfort 1.6',ano:2020,versao:'Comfort',km:72300,cambio:'Automático',combustivel:'Flex',preco:58900,img:'assets/cars/hb20.svg',desc:'Automático, confortável e com garantia de fábrica estendida.',itens:['Câmbio automático','Central multimídia','Câmera de ré','Piloto automático']},
-  {id:'argo',marca:'Fiat',modelo:'Argo Drive 1.3',ano:2021,versao:'Drive',km:54100,cambio:'Manual',combustivel:'Flex',preco:62900,img:'assets/cars/argo.svg',desc:'Design moderno, boa dirigibilidade e baixo consumo.',itens:['Central multimídia','Ar-condicionado digital','Rodas de liga leve','Controle de tração']},
-  {id:'civic',marca:'Honda',modelo:'Civic EXL 2.0',ano:2019,versao:'EXL',km:68900,cambio:'Automático',combustivel:'Flex',preco:109900,img:'assets/cars/civic.svg',desc:'Sedã premium, silencioso e muito bem equipado.',itens:['Bancos de couro','Teto solar','Piloto automático adaptativo','Ar digital dual zone']},
-  {id:'corolla',marca:'Toyota',modelo:'Corolla XEi 2.0',ano:2020,versao:'XEi',km:61200,cambio:'Automático',combustivel:'Flex',preco:118900,img:'assets/cars/corolla.svg',desc:'Referência em conforto, revenda e confiabilidade.',itens:['Bancos de couro','Central multimídia','Chave presencial','7 airbags']},
-  {id:'tcross',marca:'Volkswagen',modelo:'T-Cross Highline 1.4 TSI',ano:2022,versao:'Highline',km:39800,cambio:'Automático',combustivel:'Flex',preco:124900,img:'assets/cars/tcross.svg',desc:'SUV compacto turbo, tecnológico e espaçoso.',itens:['Painel digital','Teto solar panorâmico','Carregador sem fio','Frenagem autônoma']},
-  {id:'compass',marca:'Jeep',modelo:'Compass Longitude 1.3 Turbo',ano:2021,versao:'Longitude',km:47600,cambio:'Automático',combustivel:'Flex',preco:139900,img:'assets/cars/compass.svg',desc:'SUV médio com presença, conforto e ótimo desempenho.',itens:['Bancos de couro','Central multimídia 10"','Ar dual zone','Sensor de estacionamento']},
-  {id:'hilux',marca:'Toyota',modelo:'Hilux SRX 2.8 Diesel 4x4',ano:2021,versao:'SRX',km:82300,cambio:'Automático',combustivel:'Diesel',preco:249900,img:'assets/cars/hilux.svg',desc:'Picape diesel 4x4, força e durabilidade reconhecidas.',itens:['Tração 4x4','Bancos de couro','Capota marítima','Câmera 360°']},
-  {id:'bmw320',marca:'BMW',modelo:'320i M Sport 2.0 Turbo',ano:2022,versao:'M Sport',km:28400,cambio:'Automático',combustivel:'Gasolina',preco:289900,img:'assets/cars/bmw320.svg',desc:'Esportividade e luxo alemão em um sedã premium.',itens:['Pacote M Sport','Teto solar','Painel digital','Som premium']},
-  {id:'q5',marca:'Audi',modelo:'Q5 Prestige 2.0 TFSI',ano:2022,versao:'Prestige',km:31200,cambio:'Automático',combustivel:'Gasolina',preco:339900,img:'assets/cars/q5.svg',desc:'SUV premium com tração integral quattro e acabamento refinado.',itens:['Tração quattro','Bancos de couro','Teto panorâmico','Virtual cockpit']},
-  {id:'porsche911',marca:'Porsche',modelo:'911 Carrera 3.0',ano:2021,versao:'Carrera',km:15700,cambio:'Automático',combustivel:'Gasolina',preco:749900,img:'assets/cars/porsche911.svg',desc:'O esportivo definitivo. Ícone de desempenho e design.',itens:['Motor boxer biturbo','Launch control','Suspensão ativa PASM','Interior em couro']}
+  {id:'uno',marca:'Fiat',modelo:'Uno Way 1.0',ano:2013,versao:'Way',km:142000,cambio:'Manual',combustivel:'Flex',preco:18900,img:'assets/cars/uno.jpg',desc:'Popular econômico, ideal para o dia a dia e primeiro carro.',itens:['Ar-condicionado','Direção hidráulica','Vidros elétricos','Trava elétrica']},
+  {id:'gol',marca:'Volkswagen',modelo:'Gol 1.0 MPI',ano:2016,versao:'Trendline',km:118500,cambio:'Manual',combustivel:'Flex',preco:32900,img:'assets/cars/gol.jpg',desc:'Hatch confiável, manutenção acessível e ótimo consumo.',itens:['Ar-condicionado','Direção elétrica','Airbag duplo','Freios ABS']},
+  {id:'onix',marca:'Chevrolet',modelo:'Onix LT 1.4',ano:2019,versao:'LT',km:86400,cambio:'Manual',combustivel:'Flex',preco:52900,img:'assets/cars/onix.jpg',desc:'Um dos hatches mais vendidos do Brasil, completo e espaçoso.',itens:['Central multimídia','Ar-condicionado','Vidros elétricos','Sensor de ré']},
+  {id:'hb20',marca:'Hyundai',modelo:'HB20 Comfort 1.6',ano:2020,versao:'Comfort',km:72300,cambio:'Automático',combustivel:'Flex',preco:58900,img:'assets/cars/hb20.jpg',desc:'Automático, confortável e com garantia de fábrica estendida.',itens:['Câmbio automático','Central multimídia','Câmera de ré','Piloto automático']},
+  {id:'argo',marca:'Fiat',modelo:'Argo Drive 1.3',ano:2021,versao:'Drive',km:54100,cambio:'Manual',combustivel:'Flex',preco:62900,img:'assets/cars/argo.jpg',desc:'Design moderno, boa dirigibilidade e baixo consumo.',itens:['Central multimídia','Ar-condicionado digital','Rodas de liga leve','Controle de tração']},
+  {id:'civic',marca:'Honda',modelo:'Civic EXL 2.0',ano:2019,versao:'EXL',km:68900,cambio:'Automático',combustivel:'Flex',preco:109900,img:'assets/cars/civic.jpg',desc:'Sedã premium, silencioso e muito bem equipado.',itens:['Bancos de couro','Teto solar','Piloto automático adaptativo','Ar digital dual zone']},
+  {id:'corolla',marca:'Toyota',modelo:'Corolla XEi 2.0',ano:2020,versao:'XEi',km:61200,cambio:'Automático',combustivel:'Flex',preco:118900,img:'assets/cars/corolla.jpg',desc:'Referência em conforto, revenda e confiabilidade.',itens:['Bancos de couro','Central multimídia','Chave presencial','7 airbags']},
+  {id:'tcross',marca:'Volkswagen',modelo:'T-Cross Highline 1.4 TSI',ano:2022,versao:'Highline',km:39800,cambio:'Automático',combustivel:'Flex',preco:124900,img:'assets/cars/tcross.jpg',desc:'SUV compacto turbo, tecnológico e espaçoso.',itens:['Painel digital','Teto solar panorâmico','Carregador sem fio','Frenagem autônoma']},
+  {id:'compass',marca:'Jeep',modelo:'Compass Longitude 1.3 Turbo',ano:2021,versao:'Longitude',km:47600,cambio:'Automático',combustivel:'Flex',preco:139900,img:'assets/cars/compass.jpg',desc:'SUV médio com presença, conforto e ótimo desempenho.',itens:['Bancos de couro','Central multimídia 10"','Ar dual zone','Sensor de estacionamento']},
+  {id:'hilux',marca:'Toyota',modelo:'Hilux SRX 2.8 Diesel 4x4',ano:2021,versao:'SRX',km:82300,cambio:'Automático',combustivel:'Diesel',preco:249900,img:'assets/cars/hilux.jpg',desc:'Picape diesel 4x4, força e durabilidade reconhecidas.',itens:['Tração 4x4','Bancos de couro','Capota marítima','Câmera 360°']},
+  {id:'bmw320',marca:'BMW',modelo:'320i M Sport 2.0 Turbo',ano:2022,versao:'M Sport',km:28400,cambio:'Automático',combustivel:'Gasolina',preco:289900,img:'assets/cars/bmw320.jpg',desc:'Esportividade e luxo alemão em um sedã premium.',itens:['Pacote M Sport','Teto solar','Painel digital','Som premium']},
+  {id:'q5',marca:'Audi',modelo:'Q5 Prestige 2.0 TFSI',ano:2022,versao:'Prestige',km:31200,cambio:'Automático',combustivel:'Gasolina',preco:339900,img:'assets/cars/q5.jpg',desc:'SUV premium com tração integral quattro e acabamento refinado.',itens:['Tração quattro','Bancos de couro','Teto panorâmico','Virtual cockpit']},
+  {id:'porsche911',marca:'Porsche',modelo:'911 Carrera 3.0',ano:2021,versao:'Carrera',km:15700,cambio:'Automático',combustivel:'Gasolina',preco:749900,img:'assets/cars/porsche911.jpg',desc:'O esportivo definitivo. Ícone de desempenho e design.',itens:['Motor boxer biturbo','Launch control','Suspensão ativa PASM','Interior em couro']}
 ];
 const MARCAS = [...new Set(CARROS.map(c=>c.marca))];
 
@@ -71,7 +71,7 @@ function cardCarro(c,orcamento){
   const fav = favoritos().includes(c.id);
   const dentro = orcamento!=null && c.preco<=orcamento;
   return `<article class="card">
-    <a href="#/carro/${c.id}" aria-label="Ver detalhes de ${esc(c.marca)} ${esc(c.modelo)}"><img src="${c.img}" alt="${esc(c.marca)} ${esc(c.modelo)} ${c.ano} (imagem ilustrativa)" loading="lazy"></a>
+    <a href="#/carro/${c.id}" aria-label="Ver detalhes de ${esc(c.marca)} ${esc(c.modelo)}"><img src="${c.img}" alt="${esc(c.marca)} ${esc(c.modelo)} ${c.ano} (foto do modelo)" loading="lazy"></a>
     <div class="card-corpo">
       <span class="selo">Demonstração</span>${dentro?' <span class="selo selo-ok">Dentro do orçamento</span>':''}
       <h3>${esc(c.marca)} ${esc(c.modelo)}</h3>
@@ -92,6 +92,7 @@ function ligarFavoritos(raiz){
 
 /* ---------- simulador de orçamento (só logado) ---------- */
 let orcamento = 10000;
+let orcamentoAplicado = null; // só filtra depois de clicar em Encontrar meu carro (ou mexer no slider na busca)
 function htmlSimulador(){
   return `<section class="simulador" aria-labelledby="sim-titulo">
     <h2 id="sim-titulo">Qual é o seu orçamento para o próximo carro?</h2>
@@ -128,7 +129,13 @@ function ligarSimulador(){
   $('#orc-reset').addEventListener('click',()=>{ orcamento=10000; mostrar(); });
   $('#orc-numero').addEventListener('change',e=>{ orcamento=+e.target.value||10000; mostrar(); });
   $('#btn-encontrar').addEventListener('click',()=>{
-    location.hash='#/buscar?orcamento='+orcamento;
+    orcamentoAplicado=orcamento;
+    if(location.hash.startsWith('#/buscar')){
+      location.hash='#/buscar?orcamento='+orcamento;
+      render();
+    }else{
+      location.hash='#/buscar?orcamento='+orcamento;
+    }
   });
   mostrar();
 }
@@ -155,10 +162,6 @@ function telaInicio(){
     <p style="margin-top:1.2rem"><a class="btn" href="#/buscar">Ver todos os 13 carros</a></p>
   </section>
   <section class="secao">
-    <h2>Marcas populares</h2>
-    <div class="marcas">${MARCAS.map(m=>`<button type="button" data-marca="${esc(m)}">${esc(m)}</button>`).join('')}</div>
-  </section>
-  <section class="secao">
     <h2>Como funciona</h2>
     <div class="passos">
       <div class="passo"><p class="num">1</p><h3>Defina seu orçamento</h3><p>Entre na sua conta e arraste o seletor até quanto pretende investir.</p></div>
@@ -167,15 +170,17 @@ function telaInicio(){
     </div>
   </section>`;
   ligarSimulador(); ligarFavoritos(app);
-  app.querySelectorAll('[data-marca]').forEach(b=>b.addEventListener('click',()=>{
-    location.hash='#/buscar?marca='+encodeURIComponent(b.dataset.marca);
-  }));
 }
 
 function telaBuscar(params){
   const u=usuarioAtual();
   const orcParam=params.get('orcamento');
-  if(orcParam && u) orcamento=Math.min(500000,Math.max(10000,+orcParam||10000));
+  if(orcParam && u){
+    orcamento=Math.min(500000,Math.max(10000,+orcParam||10000));
+    orcamentoAplicado=orcamento;
+  }else{
+    orcamentoAplicado=null;
+  }
   const marcaParam=params.get('marca')||'';
   app.innerHTML=`
   <h1>Encontrar meu carro</h1>
@@ -193,15 +198,13 @@ function telaBuscar(params){
       <input type="number" id="f-km" min="0" step="1000" placeholder="Ex.: 80000"></div>
     <div class="campo"><label for="f-cambio">Câmbio</label>
       <select id="f-cambio"><option value="">Todos</option><option>Manual</option><option>Automático</option></select></div>
-    <div class="campo"><label for="f-comb">Combustível</label>
-      <select id="f-comb"><option value="">Todos</option><option>Flex</option><option>Gasolina</option><option>Diesel</option></select></div>
     <div class="campo"><label for="f-ordem">Ordenar por</label>
       <select id="f-ordem">
         <option value="preco-asc">Menor preço</option><option value="preco-desc">Maior preço</option>
         <option value="ano-desc">Ano mais recente</option><option value="km-asc">Menor quilometragem</option>
       </select></div>
-    ${u?'<div class="campo"><label class="check"><input type="checkbox" id="f-orcamento" '+(orcParam?'checked':'')+'> Só dentro do meu orçamento</label></div>':''}
   </form>
+  <div id="orcamento-aplicado"></div>
   <p class="sub" id="resultado-info" aria-live="polite"></p>
   <div class="grade" id="resultados"></div>`;
   ligarSimulador();
@@ -212,23 +215,37 @@ function telaBuscar(params){
       if($('#f-preco').value && c.preco>+$('#f-preco').value) return false;
       if($('#f-km').value && c.km>+$('#f-km').value) return false;
       if($('#f-cambio').value && c.cambio!==$('#f-cambio').value) return false;
-      if($('#f-comb').value && c.combustivel!==$('#f-comb').value) return false;
-      const fo=$('#f-orcamento');
-      if(fo && fo.checked && c.preco>orcamento) return false;
+      if(orcamentoAplicado!=null && c.preco>orcamentoAplicado) return false;
       return true;
     });
     const ordem=$('#f-ordem').value;
+    const chip=$('#orcamento-aplicado');
+    if(chip){
+      chip.innerHTML = orcamentoAplicado!=null
+        ? `<p class="orcamento-aplicado">Orçamento aplicado: <strong>até ${brl(orcamentoAplicado)}</strong> <button class="btn btn-fantasma" type="button" id="limpar-orcamento">Limpar orçamento</button></p>`
+        : '';
+      const limpar=$('#limpar-orcamento');
+      if(limpar) limpar.addEventListener('click',()=>{
+        orcamentoAplicado=null;
+        if(location.hash.includes('orcamento=')) location.hash='#/buscar';
+        aplicar();
+      });
+    }
     lista.sort((a,b)=> ordem==='preco-asc'?a.preco-b.preco : ordem==='preco-desc'?b.preco-a.preco : ordem==='ano-desc'?b.ano-a.ano : a.km-b.km);
     $('#resultado-info').textContent = lista.length
       ? lista.length+(lista.length===1?' carro encontrado':' carros encontrados')+' (demonstração).'
       : 'Nenhum carro encontrado com esses filtros. Tente ampliar o orçamento ou limpar os filtros.';
-    $('#resultados').innerHTML=lista.map(c=>cardCarro(c,u?orcamento:null)).join('');
+    $('#resultados').innerHTML=lista.map(c=>cardCarro(c,orcamentoAplicado)).join('');
     ligarFavoritos($('#resultados'));
   };
   $('#filtros').addEventListener('input',aplicar);
   $('#filtros').addEventListener('submit',e=>e.preventDefault());
+  const aplicarOrcamento=()=>{ orcamentoAplicado=orcamento; aplicar(); };
   const slider=$('#slider-orcamento');
-  if(slider) slider.addEventListener('input',aplicar);
+  if(slider) slider.addEventListener('input',aplicarOrcamento);
+  app.querySelectorAll('[data-atalho],#orc-menos,#orc-mais').forEach(b=>b.addEventListener('click',aplicarOrcamento));
+  const orcNumero=$('#orc-numero');
+  if(orcNumero) orcNumero.addEventListener('change',aplicarOrcamento);
   aplicar();
 }
 
@@ -240,7 +257,7 @@ function telaDetalhe(id){
   app.innerHTML=`
   <p><a href="#/buscar">← Voltar para a busca</a></p>
   <div class="detalhe">
-    <div><img src="${c.img}" alt="${esc(c.marca)} ${esc(c.modelo)} ${c.ano} (imagem ilustrativa)"></div>
+    <div><img src="${c.img}" alt="${esc(c.marca)} ${esc(c.modelo)} ${c.ano} (foto do modelo)"></div>
     <div>
       <span class="selo">Veículo de demonstração</span>
       <h1>${esc(c.marca)} ${esc(c.modelo)}</h1>
@@ -342,6 +359,29 @@ async function hashSenha(senha,salt){
   return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
 }
 
+/* ---------- campo de senha com olhinho ---------- */
+const OLHO_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_FECHADO_SVG='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.6 10.6 0 0 1 12 19c-7 0-11-7-11-7a17.6 17.6 0 0 1 4.06-4.94M9.9 4.24A9.5 9.5 0 0 1 12 5c7 0 11 7 11 7a17.7 17.7 0 0 1-2.16 3.19M14.12 14.12A3 3 0 1 1 9.88 9.88"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+function campoSenha(id,rotulo,autocomplete,extra=''){
+  return `<div class="campo"><label for="${id}">${rotulo}</label>
+    <div class="senha-wrap">
+      <input type="password" id="${id}" autocomplete="${autocomplete}" ${extra} required>
+      <button class="olho" type="button" data-olho="${id}" aria-label="Mostrar senha" aria-pressed="false">${OLHO_SVG}</button>
+    </div></div>`;
+}
+function ligarOlhinhos(raiz){
+  raiz.querySelectorAll('[data-olho]').forEach(b=>b.addEventListener('click',()=>{
+    const campo=document.getElementById(b.dataset.olho);
+    if(!campo) return;
+    const mostrar=campo.type==='password';
+    campo.type=mostrar?'text':'password';
+    b.innerHTML=mostrar?OLHO_FECHADO_SVG:OLHO_SVG;
+    b.setAttribute('aria-label',mostrar?'Ocultar senha':'Mostrar senha');
+    b.setAttribute('aria-pressed',String(mostrar));
+    campo.focus();
+  }));
+}
+
 /* ---------- conta: entrar, cadastrar, painel ---------- */
 function telaConta(){
   const u=usuarioAtual();
@@ -353,8 +393,7 @@ function telaConta(){
     <form id="form-login">
       <div class="campo"><label for="login-email">E-mail</label>
         <input type="email" id="login-email" autocomplete="email" required></div>
-      <div class="campo"><label for="login-senha">Senha</label>
-        <input type="password" id="login-senha" autocomplete="current-password" required></div>
+      ${campoSenha('login-senha','Senha','current-password')}
       <p class="erro" id="login-erro" role="alert"></p>
       <button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Entrar</button>
     </form>
@@ -369,6 +408,7 @@ function telaConta(){
       <a href="#/recuperar">Esqueci minha senha</a>
     </p>
   </div>`;
+  ligarOlhinhos(app);
   $('#btn-demo').addEventListener('click',()=>{
     sessao={tipo:'demo'}; store.set('sessao',sessao);
     toast('Você entrou na demonstração.'); location.hash='#/'; render();
@@ -406,10 +446,8 @@ function telaCadastrar(){
         <input type="date" id="cad-nasc" autocomplete="bday" required></div>
       <div class="campo"><label for="cad-email">E-mail</label>
         <input type="email" id="cad-email" autocomplete="email" required></div>
-      <div class="campo"><label for="cad-senha">Senha</label>
-        <input type="password" id="cad-senha" autocomplete="new-password" minlength="6" required></div>
-      <div class="campo"><label for="cad-senha2">Confirmar senha</label>
-        <input type="password" id="cad-senha2" autocomplete="new-password" required></div>
+      ${campoSenha('cad-senha','Senha','new-password','minlength="6"')}
+      ${campoSenha('cad-senha2','Confirmar senha','new-password')}
       <div class="campo"><label class="check">
         <input type="checkbox" id="cad-consentimento" required>
         <span>Autorizo o uso dos meus dados para conferência cadastral do CPF, conforme a LGPD, quando a verificação oficial for ativada.</span>
@@ -419,6 +457,7 @@ function telaCadastrar(){
     </form>
     <p class="nota" style="text-align:center">Já tem conta? <a href="#/conta">Entrar</a></p>
   </div>`;
+  ligarOlhinhos(app);
   $('#cad-cpf').addEventListener('input',e=>{ e.target.value=mascaraCpf(e.target.value); });
   $('#form-cadastro').addEventListener('submit',async e=>{
     e.preventDefault();

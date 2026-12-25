@@ -27,3 +27,5 @@ gratuitamente no GitHub Pages:
 
 Site estático sem dependências: `index.html`, `styles.css`, `app.js`,
 `manifest.webmanifest`, `sw.js` (service worker) e `offline.html`.
+
+Fotos dos veículos de demonstração: Wikimedia Commons, com autores e licenças em [CREDITOS.md](CREDITOS.md).

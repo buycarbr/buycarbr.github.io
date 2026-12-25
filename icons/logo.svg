@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="BUY CAR">
+  <defs>
+    <linearGradient id="buy-car-grad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#a855f7"/>
+    </linearGradient>
+    <mask id="buy-car-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+      <rect x="0" y="0" width="512" height="512" fill="#ffffff"/>
+      <!-- counters of the B -->
+      <path fill="#000000" d="M196 140 H272 C310 140 328 152 328 168 C328 184 310 196 272 196 H196 Z"/>
+      <path fill="#000000" d="M196 290 H296 C334 290 352 302 352 317 C352 332 334 344 296 344 H196 Z"/>
+      <!-- slanted speed / waistline cut -->
+      <polygon fill="#000000" points="110,238 436,226 436,238 110,250"/>
+      <!-- wheel arches -->
+      <circle cx="188" cy="400" r="47" fill="#000000"/>
+      <circle cx="342" cy="400" r="47" fill="#000000"/>
+    </mask>
+  </defs>
+  <g transform="translate(-17 -5)">
+    <!-- B body: upper bowl = cabin, lower bowl = car body -->
+    <path mask="url(#buy-car-cut)" fill="url(#buy-car-grad)" d="M148 84 H286 C352 84 392 112 392 156 C392 196 362 224 316 234 C368 242 414 272 414 322 C414 370 366 400 294 400 H148 C138 400 132 394 132 384 V100 C132 90 138 84 148 84 Z"/>
+    <!-- wheels -->
+    <circle cx="188" cy="400" r="38" fill="#050406" stroke="#ede9fe" stroke-width="11"/>
+    <circle cx="342" cy="400" r="38" fill="#050406" stroke="#ede9fe" stroke-width="11"/>
+    <circle cx="188" cy="400" r="11" fill="#a855f7"/>
+    <circle cx="342" cy="400" r="11" fill="#a855f7"/>
+  </g>
+</svg>
