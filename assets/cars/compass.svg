@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14532d"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+<radialGradient id="r" cx="0.7" cy="0.25" r="0.8"><stop offset="0" stop-color="#c084fc" stop-opacity="0.55"/><stop offset="1" stop-color="#c084fc" stop-opacity="0"/></radialGradient></defs>
+<rect width="800" height="500" fill="url(#g)"/><rect width="800" height="500" fill="url(#r)"/>
+<ellipse cx="400" cy="392" rx="300" ry="34" fill="#000" opacity="0.45"/>
+<path d="M105 355 C130 300 190 285 255 278 L330 205 C355 182 390 172 435 174 L545 178 C600 180 645 225 680 272 C720 285 740 310 738 355 L725 372 L640 372 A58 58 0 0 0 525 372 L285 372 A58 58 0 0 0 170 372 L118 372 Z" fill="#0a0614" stroke="#d8b4fe" stroke-width="5"/>
+<path d="M285 270 L350 205 L430 200 L430 270 Z M452 200 L540 204 C580 208 610 235 635 270 L452 270 Z" fill="#2e1065" stroke="#a855f7" stroke-width="3"/>
+<circle cx="228" cy="372" r="46" fill="#050406" stroke="#e9d5ff" stroke-width="8"/><circle cx="228" cy="372" r="17" fill="#7c3aed"/>
+<circle cx="583" cy="372" r="46" fill="#050406" stroke="#e9d5ff" stroke-width="8"/><circle cx="583" cy="372" r="17" fill="#7c3aed"/>
+<rect x="118" y="322" width="70" height="14" rx="7" fill="#facc15"/><rect x="660" y="322" width="58" height="14" rx="7" fill="#f0abfc"/>
+<text x="48" y="78" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#ffffff">Jeep Compass</text>
+<text x="50" y="118" font-family="Arial, sans-serif" font-size="22" fill="#e9d5ff">BUY CAR · demonstração</text>
+</svg>

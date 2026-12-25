@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BUY CAR — Encontre o carro ideal para você</title>
+<meta name="description" content="BUY CAR: marketplace automotivo inteligente. Escolha seu orçamento e descubra carros disponíveis para compra no Brasil. Versão de demonstração instalável.">
+<meta name="theme-color" content="#050406">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="BUY CAR">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="BUY CAR">
+<meta property="og:title" content="BUY CAR — Encontre o carro ideal para você">
+<meta property="og:description" content="Escolha seu orçamento e descubra as melhores opções de carros.">
+<meta property="og:url" content="https://buycarbr.github.io/">
+<meta property="og:image" content="https://buycarbr.github.io/icons/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://buycarbr.github.io/">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topo">
+  <a class="logo" href="#/" aria-label="BUY CAR — página inicial"><span class="logo-b">B</span> BUY&nbsp;CAR</a>
+  <nav class="menu" aria-label="Navegação principal">
+    <a href="#/">Início</a>
+    <a href="#/buscar">Encontrar meu carro</a>
+    <a href="#/favoritos">Favoritos</a>
+    <a href="#/conta" id="menu-conta">Entrar / Cadastrar</a>
+  </nav>
+  <button class="btn btn-roxo btn-instalar" id="btn-instalar-topo" type="button">Instalar o app</button>
+</header>
+
+<div class="aviso-demo" role="note">Versão de demonstração: veículos ilustrativos e contas salvas apenas neste aparelho.</div>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="rodape">
+  <div class="rodape-grade">
+    <div>
+      <p class="logo"><span class="logo-b">B</span> BUY&nbsp;CAR</p>
+      <p>Seu próximo carro está mais perto do que você imagina.</p>
+    </div>
+    <nav aria-label="Links do rodapé">
+      <a href="#/sobre">Sobre nós</a>
+      <a href="#/contato">Contato</a>
+      <a href="#/privacidade">Política de privacidade</a>
+      <a href="#/termos">Termos de uso</a>
+    </nav>
+    <div>
+      <button class="btn btn-roxo" id="btn-instalar-rodape" type="button">Instalar o app</button>
+      <p class="rodape-nota">Redes sociais em breve.</p>
+    </div>
+  </div>
+  <p class="rodape-fim">© 2026 BUY CAR · Versão de demonstração</p>
+</footer>
+
+<div id="install-banner" class="install-banner" hidden>
+  <div>
+    <strong>Instale o BUY CAR</strong>
+    <p>Tenha o app na tela inicial do seu celular.</p>
+  </div>
+  <button class="btn btn-roxo" id="install-banner-btn" type="button">Instalar</button>
+  <button class="btn btn-fantasma" id="install-banner-fechar" type="button" aria-label="Dispensar convite de instalação">Agora não</button>
+</div>
+
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-titulo">
+  <div class="modal-caixa">
+    <h2 id="modal-titulo"></h2>
+    <div id="modal-corpo"></div>
+    <button class="btn btn-roxo" id="modal-fechar" type="button">Entendi</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="app.js" defer></script>
+</body>
+</html>
