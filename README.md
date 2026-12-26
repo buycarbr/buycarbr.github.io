@@ -14,14 +14,16 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
 - Contas reais (cadastro com nome, CPF validado pelo cálculo, nascimento,
   e-mail e senha; confirmação e recuperação de senha por e-mail) e
   **login com Google**: quem entra pelo Google completa CPF, nascimento e
-  consentimento LGPD na tela "Complete seu cadastro" antes de anunciar
+  consentimento LGPD na tela "Complete seu cadastro"
   (navegar e favoritar já fica liberado)
 - Simulação de orçamento com seletor arrastável (R$ 10.000 a R$ 500.000) após
   o login, filtrando os carros automaticamente
 - Busca com filtros e ordenação, detalhes com galeria de fotos, favoritos,
   vistos recentemente e estimativa de financiamento
-- Painel do vendedor: anunciar, editar, pausar, reativar, marcar vendido e
-  excluir carros, com upload de até 6 fotos e contato por WhatsApp
+- Opção "Anunciar carro" só para administradores (menu e Administração →
+  Carros); cliente comum não anuncia pelo site. Quem já tem carros
+  cadastrados gerencia em "Meus carros" (editar, pausar, reativar,
+  marcar vendido e excluir)
 - Interesses de compradores registrados e visíveis para o vendedor
 - Área do administrador (`#/admin`, só para `perfis.is_admin = true`): resumo
   com total de pessoas com acesso criado, gestão de usuários (promover/remover

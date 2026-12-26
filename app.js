@@ -344,9 +344,9 @@ function telaInicio() {
   } else if (!veiculos.length) {
     seloHero = '<span class="selo">Novos carros chegando em breve</span>';
     vitrine = '<div class="estado"><h2>Os primeiros carros estão a caminho</h2>' +
-      '<p>Estamos preparando a vitrine. Cadastre-se para ser avisado e, se você vende, anuncie o seu carro.</p>' +
-      '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : usuario ? '#/anunciar' : '#/cadastrar') + '">' +
-      (ehAdmin() ? 'Gerenciar carros' : usuario ? 'Anunciar meu carro' : 'Criar minha conta') + '</a></p></div>';
+      '<p>Estamos preparando a vitrine com os primeiros carros. Cadastre-se para ser avisado quando chegarem.</p>' +
+      '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : usuario ? '#/buscar' : '#/cadastrar') + '">' +
+      (ehAdmin() ? 'Gerenciar carros' : usuario ? 'Encontrar meu carro' : 'Criar minha conta') + '</a></p></div>';
   } else {
     const menor = Math.min(...veiculos.map(c => Number(c.preco)));
     seloHero = '<span class="selo">' + veiculos.length +
@@ -716,7 +716,7 @@ const provedorGoogle = () => Boolean(usuario && (
 ));
 /* Cadastro completo = CPF + nascimento + consentimento LGPD registrados.
    Quem entra com Google começa sem esses dados; navegar e favoritar é
-   liberado, anunciar carro pede completar antes. */
+   liberado; completar deixa a conta em dia. */
 function cadastroCompleto() {
   return Boolean(perfil && perfil.cpf_mascarado && perfil.nascimento && perfil.consentimento_lgpd_em);
 }
@@ -745,7 +745,7 @@ function telaCompletarCadastro() {
   const jaTemCpf = Boolean(perfil && perfil.cpf_mascarado);
   app.innerHTML =
     '<div class="form-caixa"><h1>Complete seu cadastro</h1>' +
-    '<p class="nota">Você entrou com o Google. Para anunciar carros e manter sua conta segura, ' +
+    '<p class="nota">Você entrou com o Google. Para manter sua conta segura e completa, ' +
     'confirme os dados abaixo. Você pode navegar e favoritar normalmente e completar depois, se preferir.</p>' +
     '<form id="form-completar" novalidate>' +
     '<div class="campo"><label for="comp-nome">Nome completo</label>' +
@@ -812,7 +812,7 @@ function telaCompletarCadastro() {
 function telaLogin() {
   app.innerHTML =
     '<div class="form-caixa"><h1>Entrar no BUY CAR</h1>' +
-    '<p class="nota">Acesse sua conta para simular orçamento, favoritar e anunciar carros.</p>' +
+    '<p class="nota">Acesse sua conta para simular orçamento e favoritar carros.</p>' +
     '<form id="form-login">' +
     '<div class="campo"><label for="login-email">E-mail</label>' +
     '<input type="email" id="login-email" autocomplete="email" required></div>' +
@@ -851,7 +851,7 @@ function telaCadastrar() {
   if (usuario) { location.hash = '#/conta'; return; }
   app.innerHTML =
     '<div class="form-caixa"><h1>Criar conta</h1>' +
-    '<p class="nota">Cadastre-se para simular orçamento, favoritar carros e anunciar o seu.</p>' +
+    '<p class="nota">Cadastre-se para simular orçamento, favoritar carros e falar com o vendedor.</p>' +
     '<form id="form-cadastro" novalidate>' +
     '<div class="campo"><label for="cad-nome">Nome completo</label>' +
     '<input type="text" id="cad-nome" autocomplete="name" required></div>' +
@@ -1022,12 +1022,12 @@ function telaConta() {
     (cadastroCompleto() ? ''
       : '<p class="nota">Faltam CPF, nascimento e consentimento para completar seu cadastro. ' +
         (ehAdmin() ? 'Complete para deixar sua conta de administrador em dia.</p>'
-                   : 'Você já pode navegar e favoritar; para anunciar um carro, complete antes.</p>') +
+                   : 'Complete para deixar sua conta em dia.</p>') +
         '<p><a class="btn btn-roxo" href="#/completar-cadastro">Complete seu cadastro</a></p>') +
     '<div class="acoes">' +
     (ehAdmin()
       ? '<a class="btn btn-roxo" href="#/admin">Administração</a>'
-      : '<a class="btn btn-roxo" href="#/anunciar">Anunciar carro</a>') +
+      : '<a class="btn btn-roxo" href="#/buscar">Encontrar meu carro</a>') +
     '<a class="btn" href="#/meus-carros">Meus carros</a>' +
     '<button class="btn" type="button" id="btn-instagram-painel">Conectar Instagram</button>' +
     '<button class="btn btn-fantasma" type="button" id="btn-sair">Sair</button></div></section>' +
@@ -1129,7 +1129,7 @@ async function carregarRecentesEInteresses() {
     const meusIds = (meus || []).map(v => v.id);
     if (!meusIds.length) {
       if ($('#conta-interesses'))
-        $('#conta-interesses').innerHTML = '<p class="nota">Anuncie um carro para receber interesses de compradores aqui.</p>';
+        $('#conta-interesses').innerHTML = '<p class="nota">Nenhum interesse recebido ainda.</p>';
       return;
     }
     const { data: interesses, error } = await sb.from('interesses').select('*')
@@ -1202,7 +1202,7 @@ function ligarAcoesMeusCarros(raiz, recarregar) {
   }));
 }
 async function telaMeusCarros() {
-  if (!usuario) { exigirLogin('Entre na sua conta para ver seus carros anunciados.'); return; }
+  if (!usuario) { exigirLogin('Entre na sua conta para ver seus carros.'); return; }
   app.innerHTML = '<h1>Meus carros</h1>' + htmlCarregando('Carregando seus anúncios...');
   try {
     const { data: meus, error } = await sb.from('veiculos').select('*')
@@ -1221,12 +1221,12 @@ async function telaMeusCarros() {
     }
     app.innerHTML =
       '<h1>Meus carros</h1>' +
-      '<p><a class="btn btn-roxo btn-grande" href="#/anunciar">Anunciar novo carro</a></p>' +
+      (ehAdmin() ? '<p><a class="btn btn-roxo btn-grande" href="#/admin?aba=carros">Gerenciar carros na Administração</a></p>' : '') +
       (meus && meus.length
         ? '<div class="lista-meus">' + meus.map(itemMeuCarro).join('') + '</div>'
-        : '<div class="estado"><h2>Você ainda não anunciou nenhum carro</h2>' +
-          '<p>Anuncie grátis: fotos, preço e seu WhatsApp para receber interessados.</p>' +
-          '<p><a class="btn btn-roxo" href="#/anunciar">Anunciar meu carro</a></p></div>') +
+        : '<div class="estado"><h2>Você ainda não tem carros cadastrados</h2>' +
+          '<p>Os carros da vitrine são cadastrados pela equipe BUY CAR. Que tal encontrar o seu próximo?</p>' +
+          '<p><a class="btn btn-roxo" href="#/buscar">Encontrar meu carro</a></p></div>') +
       adminHtml;
     ligarAcoesMeusCarros(app, telaMeusCarros);
   } catch (e) {
@@ -1697,8 +1697,8 @@ function telaFormularioCarro(carro) {
   let fotosExistentes = editando ? fotosCarro(c).slice() : [];
   let arquivosNovos = [];
   app.innerHTML =
-    '<h1>' + (editando ? 'Editar anúncio' : 'Anunciar carro') + '</h1>' +
-    '<p class="sub">Preencha os dados do veículo. Seu anúncio aparece na vitrine assim que for publicado.</p>' +
+    '<h1>' + (editando ? 'Editar anúncio' : 'Adicionar carro') + '</h1>' +
+    '<p class="sub">Preencha os dados do veículo. O carro aparece na vitrine assim que for publicado.</p>' +
     '<form id="form-carro" class="form-anuncio" novalidate><div class="form-grade">' +
     campoTexto('an-marca', 'Marca', c.marca, 'required placeholder="Ex.: Fiat"') +
     campoTexto('an-modelo', 'Modelo', c.modelo, 'required placeholder="Ex.: Argo Drive 1.3"') +
@@ -1734,8 +1734,8 @@ function telaFormularioCarro(carro) {
       : '') +
     '<p class="erro" id="an-erro" role="alert"></p>' +
     '<div class="acoes"><button class="btn btn-roxo btn-grande" type="submit">' +
-    (editando ? 'Salvar alterações' : 'Publicar anúncio') + '</button>' +
-    '<a class="btn btn-grande" href="#/meus-carros">Cancelar</a></div></form>';
+    (editando ? 'Salvar alterações' : 'Publicar carro') + '</button>' +
+    '<a class="btn btn-grande" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/meus-carros') + '">Cancelar</a></div></form>';
   const preview = $('#an-preview');
   const desenharPreview = () => {
     preview.innerHTML =
@@ -1828,21 +1828,27 @@ function telaFormularioCarro(carro) {
         resp = await sb.from('veiculos').insert(dados);
       }
       if (resp.error) throw resp.error;
-      toast(editando ? 'Anúncio atualizado.' : 'Anúncio publicado. Boa venda!');
+      toast(editando ? 'Anúncio atualizado.' : 'Carro publicado na vitrine.');
       await carregarDados();
-      location.hash = '#/meus-carros';
+      location.hash = ehAdmin() ? '#/admin?aba=carros' : '#/meus-carros';
       render();
     } catch (erroSalvar) {
       erro.textContent = traduzErro(erroSalvar);
       btn.disabled = false;
-      btn.textContent = editando ? 'Salvar alterações' : 'Publicar anúncio';
+      btn.textContent = editando ? 'Salvar alterações' : 'Publicar carro';
     }
   });
 }
 function telaAnunciar() {
-  if (!usuario) { exigirLogin('Entre na sua conta para anunciar seu carro.'); return; }
+  /* Cadastro de carros é só da Administração: cliente comum que
+     acessar a rota direto volta para a home com um aviso. */
+  if (!ehAdmin()) {
+    toast('O cadastro de carros é feito pela equipe BUY CAR.');
+    location.hash = '#/';
+    return;
+  }
   if (!cadastroCompleto()) {
-    toast('Complete seu cadastro para anunciar um carro.');
+    toast('Complete seu cadastro para adicionar um carro.');
     voltarPara = '#/anunciar';
     location.hash = '#/completar-cadastro';
     return;
@@ -1870,10 +1876,9 @@ const PAGINAS = {
   sobre: ['Sobre nós',
     '<p>O BUY CAR é um marketplace automotivo brasileiro feito para você encontrar o carro certo sem perder tempo: ' +
     'defina quanto pretende investir, compare as opções dentro do seu orçamento e fale direto com o vendedor.</p>' +
-    '<p>Compradores simulam orçamento e financiamento, favoritam carros e mostram interesse. ' +
-    'Vendedores anunciam grátis, com fotos, preço e WhatsApp para receber interessados.</p>' +
-    '<p><a class="btn btn-roxo" href="#/buscar">Encontrar meu carro</a> ' +
-    '<a class="btn" href="#/anunciar">Anunciar meu carro</a></p>'],
+    '<p>Você simula orçamento e financiamento, favorita os carros de que gostou e mostra interesse ' +
+    'direto para o vendedor, pelo WhatsApp.</p>' +
+    '<p><a class="btn btn-roxo" href="#/buscar">Encontrar meu carro</a></p>'],
   contato: ['Contato',
     '<p>Fale com a equipe BUY CAR pelo e-mail <a href="mailto:' + EMAIL_CONTATO + '">' + EMAIL_CONTATO + '</a>.</p>' +
     '<p>Para falar sobre um carro específico, abra o anúncio e use “Tenho interesse” ou “Falar com vendedor”: ' +
@@ -1989,12 +1994,14 @@ function atualizarMenu() {
     ? '<span class="rotulo-longo">Minha conta</span><span class="rotulo-curto">Conta</span>'
     : '<span class="rotulo-longo">Entrar / Cadastrar</span><span class="rotulo-curto">Entrar</span>';
   /* Áreas de cliente comprador: fora do menu do administrador.
-     Anunciar continua acessível pela Administração → Carros. */
+     "Anunciar carro" é só do administrador: cliente comum e
+     deslogado não veem a opção nem acessam a rota. */
   const menuEncontrar = $('#menu-encontrar');
   if (menuEncontrar) menuEncontrar.hidden = admin;
   const menuFavoritos = $('#menu-favoritos');
   if (menuFavoritos) menuFavoritos.hidden = admin;
-  $('#menu-anunciar').hidden = !usuario || admin;
+  const menuAnunciar = $('#menu-anunciar');
+  if (menuAnunciar) menuAnunciar.hidden = !admin;
   $('#menu-meus-carros').hidden = !usuario;
   const menuSair = $('#menu-sair');
   if (menuSair) menuSair.hidden = !usuario;

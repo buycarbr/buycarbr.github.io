@@ -23,12 +23,15 @@ img{max-width:100%;display:block}
 .menu-sair{border:0;background:transparent;color:var(--texto2);font:inherit;font-weight:600;cursor:pointer;padding:0;white-space:nowrap}
 .menu-sair:hover{color:#fff}
 /* Cabeçalho desktop/tablet: mesmo desenho estratégico do mobile —
-   logo centralizada e menus divididos dos dois lados.
+   logo centralizada e menus divididos dos dois lados. A opção
+   "Anunciar carro" é só do administrador.
    Deslogado: Início + Encontrar meu carro | Favoritos +
    Entrar/Cadastrar + Instalar o app (2 de um lado, 3 do outro).
-   Logado: 4 de um lado, 4 do outro (com Sair). Admin: menu
-   enxuto sem itens de cliente — Início + Administração de um
-   lado, Meus carros + Minha conta + Sair + Instalar do outro.
+   Cliente logado: Início + Encontrar meu carro + Favoritos |
+   Meus carros + Minha conta + Sair + Instalar o app (3 | 4).
+   Admin: menu enxuto sem itens de cliente — Início +
+   Administração + Anunciar carro de um lado, Meus carros +
+   Minha conta + Sair + Instalar do outro (3 | 4).
    O item que abre o grupo da direita ganha margin-left:auto e
    empurra o grupo para a borda, deixando o centro livre para a logo.
    Em telas largas (>=1280px) tudo fica numa linha só, com a logo
@@ -40,15 +43,15 @@ img{max-width:100%;display:block}
   .menu{width:100%;margin-left:0;flex-wrap:nowrap;gap:.95rem;font-size:.97rem}
   .menu a{white-space:nowrap}
   .menu a[href="#/favoritos"]{margin-left:auto}
-  .menu:has(#menu-anunciar:not([hidden])) a[href="#/favoritos"]{margin-left:0}
-  .menu:has(#menu-anunciar:not([hidden])) #menu-meus-carros{margin-left:auto}
+  .menu:has(#menu-meus-carros:not([hidden])) a[href="#/favoritos"]{margin-left:0}
+  .menu:has(#menu-meus-carros:not([hidden])) #menu-meus-carros{margin-left:auto}
   .menu .btn-instalar{white-space:nowrap;padding:.55rem 1.05rem}
 }
 @media (min-width:721px) and (max-width:1279px){
   .menu{gap:.65rem;font-size:.95rem}
-  /* Logado são 8–9 itens: rótulos curtos para a linha não estourar */
-  .menu:has(#menu-anunciar:not([hidden])) .rotulo-longo{display:none}
-  .menu:has(#menu-anunciar:not([hidden])) .rotulo-curto{display:inline}
+  /* Logado (cliente ou admin) são 7 itens: rótulos curtos p/ não estourar */
+  .menu:has(#menu-meus-carros:not([hidden])) .rotulo-longo{display:none}
+  .menu:has(#menu-meus-carros:not([hidden])) .rotulo-curto{display:inline}
 }
 @media (min-width:721px) and (max-width:1024px){
   /* Tablet: rótulos curtos para os grupos caberem sem espremer */
@@ -56,16 +59,18 @@ img{max-width:100%;display:block}
   .rotulo-curto{display:inline}
   .menu{gap:.85rem}
 }
-/* Menu do administrador (body.eh-admin): sem itens de cliente.
-   Ordem visual: Início + Administração | Meus carros + Minha
-   conta + Sair + Instalar o app. A ordem no HTML não muda;
-   quem reposiciona é o order abaixo (vale p/ flex e grade). */
+/* Menu do administrador (body.eh-admin): sem itens de cliente,
+   mas com "Anunciar carro" (só admin anuncia).
+   Ordem visual: Início + Administração + Anunciar carro |
+   Meus carros + Minha conta + Sair + Instalar o app. A ordem
+   no HTML não muda; quem reposiciona é o order abaixo. */
 body.eh-admin #menu-inicio{order:1}
 body.eh-admin #menu-admin{order:2}
-body.eh-admin #menu-meus-carros{order:3}
-body.eh-admin #menu-conta{order:4}
-body.eh-admin #menu-sair{order:5}
-body.eh-admin #btn-instalar-topo{order:6}
+body.eh-admin #menu-anunciar{order:3}
+body.eh-admin #menu-meus-carros{order:4}
+body.eh-admin #menu-conta{order:5}
+body.eh-admin #menu-sair{order:6}
+body.eh-admin #btn-instalar-topo{order:7}
 @media (min-width:721px){
   /* Grupo da direita encostado na borda, centro livre p/ a logo */
   body.eh-admin .menu #menu-meus-carros{margin-left:auto}
@@ -73,9 +78,9 @@ body.eh-admin #btn-instalar-topo{order:6}
 @media (min-width:1280px){
   .topo{flex-direction:row;align-items:center;justify-content:center;min-height:4.7rem;padding:.8rem 1.6rem}
   .topo .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:1}
-  /* Logado/admin numa linha só: respiro menor para os grupos não
-     encostarem na logo centralizada */
-  .menu:has(#menu-anunciar:not([hidden])){gap:.7rem;font-size:.93rem}
+  /* Logado (cliente ou admin) numa linha só: respiro menor para os
+     grupos não encostarem na logo centralizada */
+  .menu:has(#menu-meus-carros:not([hidden])){gap:.7rem;font-size:.93rem}
 }
 main{max-width:1180px;margin:0 auto;padding:1.2rem 1rem 3rem}
 .hero{padding:2.6rem 0 1.6rem;text-align:left}
@@ -158,20 +163,18 @@ input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
   .hero{padding-top:1.4rem}
   /* Cabeçalho mobile: logo centralizada e menus divididos em grade
      (2–3 de cada lado), com rótulos curtos e toque confortável.
-     Deslogado: 5 itens numa linha. Logado: 8 itens em duas linhas
-     (4+4, com Sair). Admin: 6 itens em 3+3, sem itens de
-     cliente. App já instalado esconde o botão Instalar e a
-     grade se reajusta (logado 4+3, admin 5 numa linha). */
+     Deslogado: 5 itens numa linha. Logado (cliente ou admin):
+     7 itens em duas linhas (4+3, com Sair). App já instalado
+     esconde o botão Instalar e a grade se reajusta (3+3). */
   .topo{flex-direction:column;align-items:stretch;gap:.6rem;padding:.75rem .9rem .85rem}
   .topo .logo{align-self:center}
   .menu{order:2;width:100%;margin-left:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.4rem}
-  .menu:has(#menu-anunciar:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
-  .menu:has(#menu-admin:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
-  .menu:has(#btn-instalar-topo[hidden]):not(:has(#menu-anunciar:not([hidden]))){grid-template-columns:repeat(4,minmax(0,1fr))}
-  .menu:has(#btn-instalar-topo[hidden]):has(#menu-anunciar:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
-  /* Admin: 6 itens em 3+3; app instalado (sem Instalar): 5 numa linha */
-  body.eh-admin .menu{grid-template-columns:repeat(3,minmax(0,1fr))}
-  body.eh-admin .menu:has(#btn-instalar-topo[hidden]){grid-template-columns:repeat(5,minmax(0,1fr))}
+  /* Logado (cliente ou admin): 7 itens em 4+3 */
+  .menu:has(#menu-meus-carros:not([hidden])){grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* Deslogado com app instalado: 4 itens numa linha */
+  .menu:has(#btn-instalar-topo[hidden]):not(:has(#menu-meus-carros:not([hidden]))){grid-template-columns:repeat(4,minmax(0,1fr))}
+  /* Logado com app instalado: 6 itens em 3+3 */
+  .menu:has(#btn-instalar-topo[hidden]):has(#menu-meus-carros:not([hidden])){grid-template-columns:repeat(3,minmax(0,1fr))}
   .menu a,.menu .menu-sair{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:.45rem .2rem;border:1px solid rgba(124,58,237,.35);border-radius:.75rem;background:rgba(124,58,237,.10);font-size:.85rem;line-height:1.15}
   .menu a:hover,.menu .menu-sair:hover{text-decoration:none;color:#fff;background:rgba(124,58,237,.22)}
   .menu .btn-instalar{display:flex;align-items:center;justify-content:center;min-height:44px;padding:.45rem .2rem;border-radius:.75rem;font-size:.85rem;line-height:1.15}
