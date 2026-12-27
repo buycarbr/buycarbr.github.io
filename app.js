@@ -639,7 +639,6 @@ function htmlSimulador() {
     '<button class="btn" type="button" id="orc-menos" aria-label="Diminuir 5 mil reais">− R$ 5 mil</button>' +
     '<button class="btn" type="button" id="orc-mais" aria-label="Aumentar 5 mil reais">+ R$ 5 mil</button>' +
     '<button class="btn btn-fantasma" type="button" id="orc-reset">Reiniciar</button></div>' +
-    '<p style="text-align:center"><button class="btn btn-roxo btn-grande" type="button" id="btn-encontrar">Ver carros nesse orçamento</button></p>' +
     '</section>';
 }
 function ligarSimulador(aoAplicar) {
@@ -673,11 +672,6 @@ function ligarSimulador(aoAplicar) {
   $('#orc-reset').addEventListener('click', () => {
     orcamento = 10000; mostrar();
     if (aoAplicar) { orcamentoAplicado = null; aoAplicar(); }
-  });
-  $('#btn-encontrar').addEventListener('click', () => {
-    orcamentoAplicado = orcamento;
-    location.hash = '#/buscar?orcamento=' + orcamento;
-    if (location.hash.startsWith('#/buscar')) render();
   });
   mostrar();
 }
@@ -831,7 +825,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=29" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=30" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
