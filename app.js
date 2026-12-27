@@ -81,7 +81,7 @@ function abrirModal() {
   if (primeiro) primeiro.focus();
 }
 function fecharModal() {
-  fecharModal();
+  $('#modal').hidden = true;
   document.body.classList.remove('modal-aberto');
   document.querySelector('.modal-caixa').classList.remove('modal-larga');
   if (focoAntesModal && document.contains(focoAntesModal)) focoAntesModal.focus();
@@ -665,58 +665,115 @@ function cardCarro(c, orcamento) {
     '</div></article>';
 }
 
-/* ---------- simulador de orçamento (sem login também) ---------- */
-let orcamento = 10000;
-let orcamentoAplicado = null; // filtra automaticamente ao mexer no seletor / confirmar
+/* ---------- simulador de orçamento (sem login também) ----------
+   Estado inicial NEUTRO: nenhum preço estabelecido (orcamento = null).
+   Só depois que o cliente arrasta o deslize, toca num atalho ou usa
+   "+ R$ 5 mil" é que o valor passa a existir e os carros aparecem —
+   nunca um carro acima do valor definido. "Reiniciar" (e "Limpar
+   orçamento") volta para esse estado neutro. */
+let orcamento = null;
+let orcamentoAplicado = null; // filtra automaticamente ao definir o valor
 function htmlSimulador() {
+  const definido = orcamento != null;
   return '<section class="simulador" aria-labelledby="sim-titulo">' +
     '<h2 id="sim-titulo">Defina o valor máximo para o seu próximo carro</h2>' +
-    '<p class="valor-orcamento" id="valor-orcamento" aria-live="polite">' + brl(orcamento) + '</p>' +
-    '<input type="range" id="slider-orcamento" min="10000" max="500000" step="1000" value="' + orcamento + '" aria-label="Orçamento em reais, de 10 mil a 500 mil">' +
+    '<p class="valor-orcamento' + (definido ? '' : ' neutro') + '" id="valor-orcamento" aria-live="polite">' +
+    (definido ? brl(orcamento) : 'Arraste para definir') + '</p>' +
+    '<input type="range" id="slider-orcamento" min="10000" max="500000" step="1000" value="' +
+    (definido ? orcamento : 10000) + '" aria-label="Valor máximo em reais, de 10 mil a 500 mil">' +
     '<p class="orcamento-contagem" id="orcamento-contagem" aria-live="polite"></p>' +
     '<div class="atalhos" role="group" aria-label="Atalhos de valor">' +
     [30000, 50000, 80000, 120000, 200000, 350000, 500000].map(v =>
       '<button type="button" data-atalho="' + v + '">até ' + brl(v) + '</button>').join('') +
     '</div><div class="ajuste-fino">' +
-    '<button class="btn" type="button" id="orc-menos" aria-label="Diminuir 5 mil reais">− R$ 5 mil</button>' +
+    '<button class="btn" type="button" id="orc-menos" aria-label="Diminuir 5 mil reais"' +
+    (definido ? '' : ' disabled') + '>− R$ 5 mil</button>' +
     '<button class="btn" type="button" id="orc-mais" aria-label="Aumentar 5 mil reais">+ R$ 5 mil</button>' +
     '<button class="btn btn-fantasma" type="button" id="orc-reset">Reiniciar</button></div>' +
     '</section>';
 }
+/* Convite exibido na área de carros enquanto nenhum preço foi
+   estabelecido: nenhum carro listado ainda, só o caminho para ver. */
+function htmlConviteOrcamento() {
+  const menor = veiculos.length ? Math.min(...veiculos.map(c => Number(c.preco))) : null;
+  return '<div class="estado convite-orcamento">' +
+    '<img src="icons/logo.svg?v=38" alt="" width="72" height="72">' +
+    '<h3>Defina o valor máximo para ver os carros</h3>' +
+    '<p>Arraste o deslize acima (ou toque num atalho de valor) e mostramos ' +
+    'na hora só os carros dentro do seu orçamento.</p>' +
+    (menor != null ? '<p class="convite-dica">As opções começam em <strong>' + brl(menor) + '</strong>.</p>' : '') +
+    '</div>';
+}
+function htmlSemCarrosNoOrcamento() {
+  const menor = veiculos.length ? Math.min(...veiculos.map(c => Number(c.preco))) : null;
+  return '<div class="estado convite-orcamento">' +
+    '<h3>Nenhum carro até ' + brl(orcamentoAplicado) + ' por enquanto</h3>' +
+    (menor != null
+      ? '<p>As opções começam em <strong>' + brl(menor) + '</strong>. ' +
+        'Arraste um pouco mais para ver.</p>'
+      : '') +
+    '</div>';
+}
+/* Atualiza o visual do simulador a partir do estado (neutro ou com
+   valor). Usado ao montar a tela e ao limpar o orçamento pelo chip. */
+function atualizarSimuladorUI() {
+  const slider = $('#slider-orcamento'); if (!slider) return;
+  const valor = $('#valor-orcamento');
+  const contagem = $('#orcamento-contagem');
+  const menos = $('#orc-menos');
+  if (orcamento == null) {
+    slider.value = 10000;
+    slider.style.setProperty('--fill', '0%');
+    slider.setAttribute('aria-valuetext', 'Valor ainda não definido. Arraste para definir o valor máximo.');
+    if (valor) { valor.textContent = 'Arraste para definir'; valor.classList.add('neutro'); }
+    if (contagem) contagem.textContent = '';
+    if (menos) menos.disabled = true;
+    return;
+  }
+  orcamento = Math.min(500000, Math.max(10000, Math.round(orcamento / 1000) * 1000));
+  slider.value = orcamento;
+  slider.style.setProperty('--fill', ((orcamento - 10000) / 490000 * 100) + '%');
+  slider.setAttribute('aria-valuetext', brl(orcamento));
+  if (valor) { valor.textContent = brl(orcamento); valor.classList.remove('neutro'); }
+  if (menos) menos.disabled = false;
+  if (contagem) {
+    if (carregando) contagem.textContent = 'Carregando os carros disponíveis...';
+    else if (erroCarga || !veiculos.length) contagem.textContent = '';
+    else {
+      const dentro = veiculos.filter(c => Number(c.preco) <= orcamento).length;
+      const menor = Math.min(...veiculos.map(c => Number(c.preco)));
+      contagem.textContent = dentro
+        ? dentro + (dentro === 1 ? ' carro dentro' : ' carros dentro') +
+          ' do seu orçamento (até ' + brl(orcamento) + ').'
+        : 'Nenhum carro até ' + brl(orcamento) + ' por enquanto — as opções começam em ' +
+          brl(menor) + '. Arraste um pouco mais para ver.';
+    }
+  }
+}
 function ligarSimulador(aoAplicar) {
   const slider = $('#slider-orcamento'); if (!slider) return;
-  const mostrar = () => {
-    orcamento = Math.min(500000, Math.max(10000, Math.round(orcamento / 1000) * 1000));
-    slider.value = orcamento;
-    slider.style.setProperty('--fill', ((orcamento - 10000) / 490000 * 100) + '%');
-    $('#valor-orcamento').textContent = brl(orcamento);
-    slider.setAttribute('aria-valuetext', brl(orcamento));
-    const contagem = $('#orcamento-contagem');
-    if (contagem) {
-      if (carregando) contagem.textContent = 'Carregando os carros disponíveis...';
-      else if (erroCarga || !veiculos.length) contagem.textContent = '';
-      else {
-        const dentro = veiculos.filter(c => Number(c.preco) <= orcamento).length;
-        const menor = Math.min(...veiculos.map(c => Number(c.preco)));
-        contagem.textContent = dentro
-          ? dentro + (dentro === 1 ? ' carro dentro' : ' carros dentro') +
-            ' do seu orçamento (até ' + brl(orcamento) + ').'
-          : 'Nenhum carro até ' + brl(orcamento) + ' por enquanto — as opções começam em ' +
-            brl(menor) + '. Arraste um pouco mais para ver.';
-      }
-    }
+  const definir = v => {
+    orcamento = v;
+    orcamentoAplicado = orcamento;
+    atualizarSimuladorUI();
+    if (aoAplicar) aoAplicar();
   };
-  const aplicar = () => { orcamentoAplicado = orcamento; if (aoAplicar) aoAplicar(); };
-  slider.addEventListener('input', () => { orcamento = +slider.value; mostrar(); if (aoAplicar) aplicar(); });
+  slider.addEventListener('input', () => definir(+slider.value));
   document.querySelectorAll('[data-atalho]').forEach(b =>
-    b.addEventListener('click', () => { orcamento = +b.dataset.atalho; mostrar(); if (aoAplicar) aplicar(); }));
-  $('#orc-menos').addEventListener('click', () => { orcamento -= 5000; mostrar(); if (aoAplicar) aplicar(); });
-  $('#orc-mais').addEventListener('click', () => { orcamento += 5000; mostrar(); if (aoAplicar) aplicar(); });
-  $('#orc-reset').addEventListener('click', () => {
-    orcamento = 10000; mostrar();
-    if (aoAplicar) { orcamentoAplicado = null; aoAplicar(); }
+    b.addEventListener('click', () => definir(+b.dataset.atalho)));
+  $('#orc-menos').addEventListener('click', () => {
+    if (orcamento == null) return;
+    definir(orcamento - 5000);
   });
-  mostrar();
+  $('#orc-mais').addEventListener('click', () =>
+    definir((orcamento == null ? 10000 : orcamento) + 5000));
+  $('#orc-reset').addEventListener('click', () => {
+    orcamento = null;
+    orcamentoAplicado = null;
+    atualizarSimuladorUI();
+    if (aoAplicar) aoAplicar();
+  });
+  atualizarSimuladorUI();
 }
 
 /* ---------- telas: início, busca, detalhe, favoritos ---------- */
@@ -745,9 +802,7 @@ function telaInicio() {
       vitrine = '<div class="busca-layout home-layout">' + htmlPainelFiltros() +
         '<div class="busca-resultados"><div id="orcamento-aplicado"></div>' +
         '<p class="sub" id="resultado-info" aria-live="polite"></p>' +
-        '<div class="grade" id="resultados-home"></div>' +
-        '<p id="home-ver-todos" style="margin-top:1.2rem"><a class="btn" href="#/buscar">Ver todos os ' +
-        veiculos.length + (veiculos.length === 1 ? ' carro' : ' carros') + '</a></p></div></div>';
+        '<div class="grade" id="resultados-home"></div></div></div>';
     }
   }
   const admin = ehAdmin();
@@ -775,25 +830,31 @@ function telaInicio() {
           '<button class="btn btn-fantasma" type="button" id="limpar-orcamento">Limpar orçamento</button></p>'
         : '';
       const limpar = $('#limpar-orcamento');
-      if (limpar) limpar.addEventListener('click', () => { orcamentoAplicado = null; aplicarHome(); });
-    }
-    const filtrando = filtrosAtivos() || orcamentoAplicado != null;
-    let lista;
-    if (filtrando) {
-      lista = ordenarVeiculos(filtrarVeiculos());
-    } else {
-      const destaques = veiculos.filter(c => c.destaque);
-      lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
+      if (limpar) limpar.addEventListener('click', () => {
+        orcamento = null; orcamentoAplicado = null;
+        atualizarSimuladorUI(); aplicarHome();
+      });
     }
     const info = $('#resultado-info');
-    if (info) info.textContent = filtrando
-      ? (lista.length
-        ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
-        : 'Nenhum carro encontrado com esses filtros. Tente ampliar o orçamento ou limpar os filtros.')
+    /* Sem preço estabelecido: nenhum carro listado, só o convite. */
+    if (orcamentoAplicado == null) {
+      if (info) info.textContent = '';
+      grade.innerHTML = htmlConviteOrcamento();
+      return;
+    }
+    const lista = ordenarVeiculos(filtrarVeiculos());
+    if (info) info.textContent = lista.length
+      ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
       : '';
-    grade.innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
-    const verTodos = $('#home-ver-todos');
-    if (verTodos) verTodos.hidden = filtrando;
+    if (lista.length) {
+      grade.innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
+    } else if (!veiculos.some(c => Number(c.preco) <= orcamentoAplicado)) {
+      grade.innerHTML = htmlSemCarrosNoOrcamento();
+    } else {
+      grade.innerHTML = '<div class="estado convite-orcamento">' +
+        '<h3>Nenhum carro encontrado com esses filtros</h3>' +
+        '<p>Tente ampliar o orçamento ou limpar os filtros.</p></div>';
+    }
     ligarFavoritos(grade);
   };
   if (!admin && veiculos.length && !carregando && !erroCarga) {
@@ -850,7 +911,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=37" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=38" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1030,18 +1091,32 @@ function telaBuscar(params) {
         : '';
       const limpar = $('#limpar-orcamento');
       if (limpar) limpar.addEventListener('click', () => {
-        orcamentoAplicado = null;
+        orcamento = null; orcamentoAplicado = null;
         if (location.hash.includes('orcamento=')) history.replaceState(null, '', '#/buscar');
-        aplicar();
+        atualizarSimuladorUI(); aplicar();
       });
     }
     if (carregando) { $('#resultados').innerHTML = htmlCarregando('Carregando carros...'); return; }
     if (erroCarga) { $('#resultados').innerHTML = htmlErroCarga(); ligarTentarDeNovo(); return; }
+    /* Sem preço estabelecido: nenhum carro listado, só o convite. */
+    if (orcamentoAplicado == null) {
+      $('#resultado-info').textContent = '';
+      $('#resultados').innerHTML = htmlConviteOrcamento();
+      return;
+    }
     const lista = ordenarVeiculos(filtrarVeiculos());
     $('#resultado-info').textContent = lista.length
       ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
-      : 'Nenhum carro encontrado com esses filtros. Tente ampliar o orçamento ou limpar os filtros.';
-    $('#resultados').innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
+      : '';
+    if (lista.length) {
+      $('#resultados').innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
+    } else if (!veiculos.some(c => Number(c.preco) <= orcamentoAplicado)) {
+      $('#resultados').innerHTML = htmlSemCarrosNoOrcamento();
+    } else {
+      $('#resultados').innerHTML = '<div class="estado convite-orcamento">' +
+        '<h3>Nenhum carro encontrado com esses filtros</h3>' +
+        '<p>Tente ampliar o orçamento ou limpar os filtros.</p></div>';
+    }
     ligarFavoritos($('#resultados'));
   };
   ligarSimulador(aplicar);
@@ -1963,7 +2038,7 @@ async function sair() {
      orçamento aplicado e retornos pendentes). Os recentes não ficam
      guardados em memória: são buscados na conta a cada abertura. */
   usuario = null; perfil = null; favoritosSet = new Set();
-  orcamentoAplicado = null; voltarPara = null; recuperandoSenha = false;
+  orcamento = null; orcamentoAplicado = null; voltarPara = null; recuperandoSenha = false;
   store.set('acao-pendente', null);
   atualizarMenu();
   location.hash = '#/';

@@ -22,7 +22,11 @@ Versão de produção, instalável como PWA (site instalável) e hospedada no Gi
   completa os dados na tela "Complete seu cadastro". O menu traz
   **Login**, com abas "Já tenho conta" e "Primeiro acesso"
 - Simulação de orçamento com seletor arrastável (R$ 10.000 a R$ 500.000),
-  filtrando os carros automaticamente, com ou sem conta
+  filtrando os carros automaticamente, com ou sem conta. A tela abre em
+  estado neutro, sem preço estabelecido e sem listar carros (só um
+  convite para definir o valor); arrastar, tocar num atalho ou usar
+  "+ R$ 5 mil" define o valor máximo e mostra só os carros dentro dele,
+  e "Reiniciar" volta ao estado neutro
 - Painel de filtros ricos visível na lateral esquerda da home e da
   busca (mesmo painel e estado compartilhado; no mobile vira botão
   "Filtros" recolhível): marca com logotipos, busca e contagens, ano em
