@@ -35,6 +35,10 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
   cadastrados gerencia em "Meus carros" (editar, pausar, reativar,
   marcar vendido e excluir)
 - Interesses de compradores registrados e visíveis para o vendedor
+- Botão flutuante **"Fale conosco"** (WhatsApp): aparece quando
+  `WHATSAPP_CONTATO` está preenchido em `config.js` (só dígitos com DDD);
+  no detalhe de carro com WhatsApp do vendedor, fala com o vendedor
+  citando o carro. Vazio = botão oculto
 - Área do administrador (`#/admin`, só para `perfis.is_admin = true`): resumo
   com total de pessoas com acesso criado, gestão de usuários (promover/remover
   administrador, redefinir senha por link de e-mail ou senha temporária,

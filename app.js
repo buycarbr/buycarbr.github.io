@@ -338,18 +338,57 @@ function ligarCamposCadastro(p) {
   if (celular) celular.addEventListener('input', e => { e.target.value = mascaraTelefone(e.target.value); });
   const cep = document.getElementById(p + '-cep');
   if (cep) {
+    /* Após o ViaCEP preencher, rua, bairro e UF ficam bloqueados
+       (vieram do CEP, não se edita na mão). Cidade continua editável.
+       Apagar/alterar o CEP, CEP não encontrado ou falha na busca
+       destravam para preenchimento manual. */
+    const camposDoCep = ['logradouro', 'bairro', 'uf'];
+    const travarCampo = el => {
+      if (!el || !el.value) return; // campo vazio (CEP genérico) segue editável
+      if (el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
+      el.classList.add('campo-bloqueado');
+      el.setAttribute('aria-readonly', 'true');
+      el.title = 'Preenchido pelo CEP. Altere o CEP para corrigir.';
+    };
+    const destravarCampos = () => camposDoCep.forEach(chave => {
+      const el = document.getElementById(p + '-' + chave);
+      if (!el) return;
+      el.disabled = false; el.readOnly = false;
+      el.classList.remove('campo-bloqueado');
+      el.removeAttribute('aria-readonly');
+      el.removeAttribute('title');
+    });
+    const travarCampos = () => camposDoCep.forEach(chave =>
+      travarCampo(document.getElementById(p + '-' + chave)));
     let ultimoCepBuscado = '';
+    /* Endereço já salvo com CEP válido (Minha conta): abre travado. */
+    if (cepValido(cep.value)) {
+      ultimoCepBuscado = cep.value.replace(/\D/g, '');
+      travarCampos();
+      const notaInicial = document.getElementById(p + '-cep-nota');
+      if (notaInicial && document.getElementById(p + '-logradouro').readOnly)
+        notaInicial.textContent = 'Endereço pelo CEP: rua, bairro e UF bloqueados. Para corrigir, altere o CEP.';
+    }
     cep.addEventListener('input', async e => {
       e.target.value = mascaraCep(e.target.value);
       const digitos = e.target.value.replace(/\D/g, '');
       const nota = document.getElementById(p + '-cep-nota');
-      if (digitos.length !== 8 || digitos === ultimoCepBuscado) return;
+      if (digitos.length !== 8) {
+        ultimoCepBuscado = '';
+        destravarCampos();
+        if (nota) nota.textContent = '';
+        return;
+      }
+      if (digitos === ultimoCepBuscado) return;
       ultimoCepBuscado = digitos;
+      destravarCampos();
       if (nota) nota.textContent = 'Buscando endereço pelo CEP...';
       try {
         const resp = await fetch('https://viacep.com.br/ws/' + digitos + '/json/');
         const dados = await resp.json();
+        if (cep.value.replace(/\D/g, '') !== digitos) return; // CEP mudou no meio da busca
         if (!dados || dados.erro) {
+          destravarCampos();
           if (nota) nota.textContent = 'CEP não encontrado. Confira o número ou preencha o endereço manualmente.';
           return;
         }
@@ -361,10 +400,14 @@ function ligarCamposCadastro(p) {
         preencher('bairro', dados.bairro);
         preencher('cidade', dados.localidade);
         preencher('uf', dados.uf);
-        if (nota) nota.textContent = 'Endereço preenchido pelo CEP. Confira e informe o número.';
+        travarCampos();
+        if (nota) nota.textContent = dados.logradouro
+          ? 'Endereço preenchido pelo CEP. Rua, bairro e UF ficam bloqueados — para corrigir, altere o CEP. Confira e informe o número.'
+          : 'CEP localizado. Complete rua e bairro manualmente e informe o número.';
         const numero = document.getElementById(p + '-numero');
         if (numero && !numero.value) numero.focus();
       } catch (erroCep) {
+        destravarCampos();
         if (nota) nota.textContent = 'Não conseguimos buscar o CEP agora. Preencha o endereço manualmente.';
       }
     });
@@ -677,7 +720,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=21" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=22" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 function telaBuscar(params) {
@@ -865,6 +908,33 @@ function abrirWhatsApp(carro, mensagem) {
   return true;
 }
 
+/* ---------- "Fale conosco" flutuante (WhatsApp) ----------
+   Botão fixo nas páginas públicas: um toque abre o WhatsApp com a
+   mensagem pronta. O número geral vem de WHATSAPP_CONTATO no
+   config.js; enquanto estiver vazio, o botão não aparece (nada de
+   botão morto). No detalhe de um carro com WhatsApp do vendedor, o
+   botão fala com o vendedor citando o carro. Para o administrador
+   logado o botão some: é canal do cliente comprador. */
+function atualizarFaleConosco() {
+  const botao = $('#fale-conosco');
+  if (!botao) return;
+  let numero = digitosTelefone(CONFIG.WHATSAPP_CONTATO);
+  let mensagem = 'Olá! Vim pelo BUY CAR e quero mais informações.';
+  const detalhe = location.hash.match(/^#\/carro\/([^?]+)/);
+  if (detalhe) {
+    const carro = veiculos.find(c => String(c.id) === decodeURIComponent(detalhe[1]));
+    const doVendedor = carro ? digitosTelefone(carro.whatsapp) : '';
+    if (carro && (doVendedor.length === 10 || doVendedor.length === 11)) {
+      numero = doVendedor;
+      mensagem = 'Olá! Vi o ' + nomeCarro(carro) + ' ' + carro.ano + ' por ' +
+        brl(carro.preco) + ' no BUY CAR e quero mais informações.';
+    }
+  }
+  const mostrar = !ehAdmin() && (numero.length === 10 || numero.length === 11);
+  botao.hidden = !mostrar;
+  if (mostrar) botao.href = 'https://wa.me/55' + numero + '?text=' + encodeURIComponent(mensagem);
+}
+
 function telaDetalhe(id) {
   if (carregando) { app.innerHTML = htmlCarregando('Carregando carro...'); return; }
   if (erroCarga) { app.innerHTML = htmlErroCarga(); ligarTentarDeNovo(); return; }
@@ -934,7 +1004,7 @@ function telaDetalhe(id) {
     '</div></div>' +
     (ehAdmin() ? '' :
     '<section class="secao simulador" aria-labelledby="fin-titulo"><h2 id="fin-titulo">Simulação de financiamento</h2>' +
-    ('<p class="sub">Estimativa com taxa ilustrativa de 1,49% ao mês. Simulação sem compromisso, condições sujeitas à análise da instituição financeira.</p>' +
+    ('<p class="sub">Estimativa com taxa ilustrativa de 1,49% ao mês, sem compromisso. Após o contato, o vendedor fará a análise e apresentará as condições reais.</p>' +
         '<div class="filtros" style="margin-top:0">' +
         '<div class="campo"><label for="fin-entrada">Entrada (R$)</label>' +
         '<input type="number" id="fin-entrada" min="0" step="1000" value="' + Math.round(Number(c.preco) * 0.3 / 1000) * 1000 + '"></div>' +
@@ -1050,7 +1120,7 @@ function telaDetalhe(id) {
       $('#fin-detalhe').textContent = 'Entrada de ' + brl(entrada) + ' + ' + meses +
         ' parcelas estimadas de ' + brl(Math.round(parcela)) +
         '. Total estimado: ' + brl(Math.round(entrada + parcela * meses)) +
-        '. Simulação sem compromisso, condições sujeitas à análise da instituição financeira.';
+        '. Estimativa sem compromisso: após o contato, o vendedor fará a análise e apresentará as condições reais.';
     };
     $('#fin-entrada').addEventListener('input', calc);
     $('#fin-meses').addEventListener('change', calc);
@@ -1075,6 +1145,52 @@ function telaFavoritos() {
         '<p><a class="btn btn-roxo" href="#/buscar">Ver carros disponíveis</a></p></div>');
   ligarFavoritos(app);
 }
+
+/* ---------- confirmação de e-mail do cadastro ----------
+   Quando o e-mail já tem conta confirmada (ex.: entrou antes com
+   Google), o Supabase responde "sucesso" sem enviar e-mail nenhum
+   (proteção contra enumeração): o usuário volta sem identities.
+   Nesse caso avisamos que a conta já existe, em vez de mandar a
+   pessoa esperar um e-mail que nunca chega. */
+const contaJaExiste = data => Boolean(data && data.user &&
+  Array.isArray(data.user.identities) && data.user.identities.length === 0);
+const MAX_REENVIOS_CONFIRMACAO = 3;
+function ligarReenvioConfirmacao(email, btnId, avisoId) {
+  const btn = document.getElementById(btnId);
+  const aviso = document.getElementById(avisoId);
+  if (!btn) return;
+  let reenvios = 0;
+  btn.addEventListener('click', async () => {
+    if (reenvios >= MAX_REENVIOS_CONFIRMACAO) return;
+    btn.disabled = true;
+    btn.textContent = 'Reenviando...';
+    const { error } = await sb.auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: location.origin + location.pathname }
+    });
+    if (error) {
+      if (aviso) aviso.textContent = traduzErro(error);
+      btn.disabled = reenvios >= MAX_REENVIOS_CONFIRMACAO;
+      btn.textContent = 'Reenviar e-mail de confirmação';
+      return;
+    }
+    reenvios++;
+    if (aviso) aviso.textContent = 'E-mail reenviado para ' + email +
+      '. Confira a caixa de entrada e também o spam.' +
+      (reenvios >= MAX_REENVIOS_CONFIRMACAO
+        ? ' Limite de reenvios atingido: aguarde alguns minutos antes de tentar de novo.'
+        : '');
+    btn.disabled = reenvios >= MAX_REENVIOS_CONFIRMACAO;
+    btn.textContent = reenvios >= MAX_REENVIOS_CONFIRMACAO
+      ? 'Limite de reenvios atingido'
+      : 'Reenviar e-mail de confirmação';
+  });
+}
+const htmlBotaoReenvio = (btnId, avisoId) =>
+  '<p><button class="btn btn-grande" type="button" id="' + btnId +
+  '" style="width:100%">Reenviar e-mail de confirmação</button></p>' +
+  '<p class="nota" id="' + avisoId + '" role="status" aria-live="polite"></p>';
 
 /* ---------- cadastro rápido ao mostrar interesse ----------
    Visitante navega, simula e filtra sem conta. Só ao favoritar ou
@@ -1249,12 +1365,41 @@ function pedirCadastroRapido(acao) {
         toast('Conta criada. Bem-vindo, ' + nome.split(' ')[0] + '!');
         await executarAcaoPendente();
         render();
+      } else if (contaJaExiste(data)) {
+        corpo.innerHTML =
+          '<h3>Este e-mail já tem conta</h3>' +
+          '<p>Este e-mail já tem conta no BUY CAR. Faça login ou use Continuar com Google ' +
+          'e concluímos automaticamente o que você pediu neste carro.</p>' +
+          '<p><a class="btn btn-roxo btn-grande" href="#/conta" id="rap-entrar-existente" ' +
+          'style="width:100%;text-align:center">Entrar na minha conta</a></p>' +
+          '<div class="divisor-ou" aria-hidden="true"><span>ou</span></div>' +
+          '<button class="btn btn-google" type="button" id="btn-google-existente">' + GOOGLE_SVG +
+          '<span>Continuar com Google</span></button>' +
+          '<p class="erro" id="rap-existente-erro" role="alert"></p>';
+        fechar.textContent = 'Agora não';
+        $('#rap-entrar-existente').addEventListener('click', fecharModal);
+        $('#btn-google-existente').addEventListener('click', async () => {
+          const btnGoogle = $('#btn-google-existente');
+          btnGoogle.disabled = true;
+          try {
+            const { error: erroGoogle } = await sb.auth.signInWithOAuth({
+              provider: 'google',
+              options: { redirectTo: location.origin + location.pathname }
+            });
+            if (erroGoogle) throw erroGoogle;
+          } catch (e) {
+            btnGoogle.disabled = false;
+            $('#rap-existente-erro').textContent = traduzErro(e);
+          }
+        });
       } else {
         corpo.innerHTML =
           '<h3>Confira seu e-mail</h3>' +
           '<p>Enviamos um link de confirmação para <strong>' + esc(email) + '</strong>. ' +
-          'Ao confirmar e entrar, concluímos automaticamente o que você pediu neste carro.</p>';
+          'Confira também o spam. Ao confirmar e entrar, concluímos automaticamente o que você pediu neste carro.</p>' +
+          htmlBotaoReenvio('rap-reenviar', 'rap-reenvio-aviso');
         fechar.textContent = 'Entendi';
+        ligarReenvioConfirmacao(email, 'rap-reenviar', 'rap-reenvio-aviso');
       }
     } catch (erroCadastro) {
       erro.textContent = traduzErro(erroCadastro);
@@ -1526,12 +1671,21 @@ function telaLogin(abaInicial) {
         location.hash = '#/conta';
         render();
         await executarAcaoPendente();
+      } else if (contaJaExiste(data)) {
+        app.innerHTML =
+          '<div class="form-caixa"><h1>Este e-mail já tem conta</h1>' +
+          '<p>Este e-mail já tem conta no BUY CAR. Faça login ou use Continuar com Google.</p>' +
+          '<p><a class="btn btn-roxo btn-grande" href="#/conta" style="width:100%;text-align:center">Entrar na minha conta</a></p>' +
+          htmlBotaoGoogle('existente') + '</div>';
+        ligarBotaoGoogle('existente');
       } else {
         app.innerHTML =
           '<div class="form-caixa"><h1>Confira seu e-mail</h1>' +
           '<p>Enviamos um link de confirmação para <strong>' + esc(leitura.email) + '</strong>.</p>' +
           '<p>Abra o e-mail (confira também o spam) e clique no link para ativar sua conta. Depois, é só entrar.</p>' +
-          '<p><a class="btn btn-roxo btn-grande" href="#/conta" style="width:100%;text-align:center">Ir para o login</a></p></div>';
+          '<p><a class="btn btn-roxo btn-grande" href="#/conta" style="width:100%;text-align:center">Ir para o login</a></p>' +
+          htmlBotaoReenvio('cad-reenviar', 'cad-reenvio-aviso') + '</div>';
+        ligarReenvioConfirmacao(leitura.email, 'cad-reenviar', 'cad-reenvio-aviso');
       }
     } catch (erroCadastro) {
       erro.textContent = traduzErro(erroCadastro);
@@ -2605,7 +2759,7 @@ const PAGINAS = {
     'estes termos podem ser removidos e a conta, encerrada.</p>' +
     '<h2>Simulações</h2><p>O seletor de orçamento indica quanto você pretende investir; não é leilão nem negociação de preço. ' +
     'A simulação de financiamento é uma estimativa sem compromisso, com taxa ilustrativa, e não constitui proposta de crédito: ' +
-    'as condições reais dependem da análise da instituição financeira.</p>' +
+    'após o contato, quem faz a análise e apresenta as condições reais é o vendedor.</p>' +
     '<h2>Conta</h2><p>Você é responsável por manter sua senha em sigilo e pelas atividades da sua conta. ' +
     'O cadastro é destinado a maiores de 18 anos.</p>' +
     '<h2>Alterações</h2><p>Estes termos podem ser atualizados; a versão vigente estará sempre nesta página.</p>']
@@ -2687,6 +2841,7 @@ function atualizarMenu() {
   if (menuSair) menuSair.hidden = !usuario;
   const menuAdmin = $('#menu-admin');
   if (menuAdmin) menuAdmin.hidden = !admin;
+  atualizarFaleConosco();
 }
 function render() {
   atualizarMenu(); atualizarBotoesInstalar();
