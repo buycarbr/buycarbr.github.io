@@ -1,21 +1,17 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="28 28 456 456" role="img" aria-label="BUY CAR">
 <defs>
+  <linearGradient id="fundo" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffffff"/>
+    <stop offset="1" stop-color="#ede9fe"/>
+  </linearGradient>
   <linearGradient id="vio" x1="0" y1="0" x2="1" y2="1">
     <stop offset="0" stop-color="#8b5cf6"/>
     <stop offset=".55" stop-color="#7c3aed"/>
     <stop offset="1" stop-color="#c026d3"/>
   </linearGradient>
-  <linearGradient id="vio2" x1="0" y1="1" x2="0" y2="0">
-    <stop offset="0" stop-color="#4c1d95"/>
-    <stop offset="1" stop-color="#9333ea"/>
-  </linearGradient>
-  <radialGradient id="glow" cx=".5" cy=".5" r=".5">
-    <stop offset="0" stop-color="#e9d5ff" stop-opacity=".9"/>
-    <stop offset="1" stop-color="#e9d5ff" stop-opacity="0"/>
-  </radialGradient>
 </defs>
 
-<rect x="28" y="28" width="456" height="456" rx="104" fill="#0d0618"/>
+<rect x="28" y="28" width="456" height="456" rx="104" fill="url(#fundo)" stroke="#ddd6fe" stroke-width="3"/>
 <g transform="translate(27 0) skewX(-6)">
   <rect x="48" y="198" width="92" height="17" rx="8.5" fill="#7c3aed"/>
   <rect x="34" y="248" width="106" height="17" rx="8.5" fill="#a855f7"/>
@@ -23,7 +19,9 @@
   <path d="M388 148 A134 134 0 1 0 388 364" fill="none" stroke="url(#vio)"
         stroke-width="46" stroke-linecap="round"/>
   <path d="M182 152 V360 M182 152 H240 a52 52 0 0 1 0 104 H182 M182 256 H248 a52 52 0 0 1 0 104 H182"
-        fill="none" stroke="#ffffff" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="424" cy="256" r="16" fill="#f0abfc"/>
+        fill="none" stroke="#f6f4ff" stroke-width="51" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M182 152 V360 M182 152 H240 a52 52 0 0 1 0 104 H182 M182 256 H248 a52 52 0 0 1 0 104 H182"
+        fill="none" stroke="#2a1454" stroke-width="39" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="424" cy="256" r="16" fill="#d946ef"/>
 </g>
 </svg>
