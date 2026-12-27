@@ -260,6 +260,16 @@ function campoCadastro(p, chave, rotulo, inputHtml, obrigatorio) {
 function htmlCamposCadastro(p, d, opcoes) {
   d = d || {}; opcoes = opcoes || {};
   const sel = (valor, opcao) => String(valor || '') === opcao ? ' selected' : '';
+  /* Endereço salvo com CEP válido já nasce travado no HTML (rua,
+     bairro, cidade readonly; UF disabled), sem depender do JS de
+     trava rodar depois — é a primeira camada da trava do CEP. */
+  const cepSalvoValido = cepValido(d.cep);
+  const travaSalva = valor => cepSalvoValido && valor
+    ? ' readonly class="campo-bloqueado" aria-readonly="true" title="Preenchido pelo CEP. Altere o CEP para corrigir."'
+    : '';
+  const travaSalvaUf = cepSalvoValido && d.uf
+    ? ' disabled class="campo-bloqueado" aria-readonly="true" title="Preenchido pelo CEP. Altere o CEP para corrigir."'
+    : '';
   return '<fieldset class="cadastro-secao"><legend>Meus dados</legend>' +
     '<p class="nota">Campos com asterisco (*) são obrigatórios.</p><div class="form-grade cadastro-grade">' +
     campoCadastro(p, 'nome', 'Nome completo',
@@ -288,17 +298,17 @@ function htmlCamposCadastro(p, d, opcoes) {
       '<input type="text" id="' + p + '-cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" data-check="cep" value="' +
       esc(d.cep ? mascaraCep(d.cep) : '') + '" required>', true) +
     campoCadastro(p, 'logradouro', 'Endereço',
-      '<input type="text" id="' + p + '-logradouro" autocomplete="street-address" data-check="texto" value="' + esc(d.logradouro || '') + '" required>', true) +
+      '<input type="text" id="' + p + '-logradouro" autocomplete="off" data-check="texto" value="' + esc(d.logradouro || '') + '"' + travaSalva(d.logradouro) + ' required>', true) +
     campoCadastro(p, 'numero', 'Número',
       '<input type="text" id="' + p + '-numero" autocomplete="off" data-check="texto" value="' + esc(d.numero || '') + '" required>', true) +
     campoCadastro(p, 'complemento', 'Complemento',
       '<input type="text" id="' + p + '-complemento" autocomplete="off" value="' + esc(d.complemento || '') + '">', false) +
     campoCadastro(p, 'bairro', 'Bairro',
-      '<input type="text" id="' + p + '-bairro" autocomplete="off" data-check="texto" value="' + esc(d.bairro || '') + '" required>', true) +
+      '<input type="text" id="' + p + '-bairro" autocomplete="off" data-check="texto" value="' + esc(d.bairro || '') + '"' + travaSalva(d.bairro) + ' required>', true) +
     campoCadastro(p, 'cidade', 'Cidade',
-      '<input type="text" id="' + p + '-cidade" autocomplete="address-level2" data-check="texto" value="' + esc(d.cidade || '') + '" required>', true) +
+      '<input type="text" id="' + p + '-cidade" autocomplete="off" data-check="texto" value="' + esc(d.cidade || '') + '"' + travaSalva(d.cidade) + ' required>', true) +
     campoCadastro(p, 'uf', 'UF',
-      '<select id="' + p + '-uf" data-check="texto" required><option value="">Selecione...</option>' +
+      '<select id="' + p + '-uf" data-check="texto"' + travaSalvaUf + ' required><option value="">Selecione...</option>' +
       UFS.map(u => '<option' + sel(d.uf, u) + '>' + u + '</option>').join('') + '</select>', true) +
     campoCadastro(p, 'celular', 'Celular / WhatsApp',
       '<input type="tel" id="' + p + '-celular" inputmode="tel" autocomplete="tel" placeholder="(11) 98765-4321" data-check="telefone" value="' +
@@ -344,23 +354,49 @@ function ligarCamposCadastro(p) {
        CEP não encontrado ou falha na busca destravam para
        preenchimento manual. */
     const camposDoCep = ['logradouro', 'bairro', 'cidade', 'uf'];
-    const travarCampo = el => {
+    /* Valores vindos do CEP enquanto travados: se algo (autofill do
+       navegador, digitação com readonly removido) tentar mudar um
+       campo travado, o valor do CEP é restaurado e a trava refeita. */
+    let valoresTravados = {};
+    const travarCampo = (el, chave) => {
       if (!el || !el.value) return; // campo vazio (CEP genérico) segue editável
       if (el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
       el.classList.add('campo-bloqueado');
       el.setAttribute('aria-readonly', 'true');
       el.title = 'Preenchido pelo CEP. Altere o CEP para corrigir.';
+      valoresTravados[chave] = el.value;
     };
-    const destravarCampos = () => camposDoCep.forEach(chave => {
+    const destravarCampos = () => {
+      valoresTravados = {};
+      camposDoCep.forEach(chave => {
+        const el = document.getElementById(p + '-' + chave);
+        if (!el) return;
+        el.disabled = false; el.readOnly = false;
+        el.classList.remove('campo-bloqueado');
+        el.removeAttribute('aria-readonly');
+        el.removeAttribute('title');
+      });
+    };
+    const travarCampos = () => camposDoCep.forEach(chave =>
+      travarCampo(document.getElementById(p + '-' + chave), chave));
+    camposDoCep.forEach(chave => {
       const el = document.getElementById(p + '-' + chave);
       if (!el) return;
-      el.disabled = false; el.readOnly = false;
-      el.classList.remove('campo-bloqueado');
-      el.removeAttribute('aria-readonly');
-      el.removeAttribute('title');
+      let protegendo = false;
+      const proteger = () => {
+        if (protegendo || !(chave in valoresTravados)) return;
+        if (el.value !== valoresTravados[chave]) {
+          el.value = valoresTravados[chave];
+          protegendo = true;
+          el.dispatchEvent(new Event('input', { bubbles: true })); // atualiza o check verde
+          protegendo = false;
+        }
+        travarCampo(el, chave);
+      };
+      el.addEventListener('input', proteger);
+      el.addEventListener('change', proteger);
+      el.addEventListener('focus', proteger);
     });
-    const travarCampos = () => camposDoCep.forEach(chave =>
-      travarCampo(document.getElementById(p + '-' + chave)));
     let ultimoCepBuscado = '';
     /* Endereço já salvo com CEP válido (Minha conta): abre travado. */
     if (cepValido(cep.value)) {
@@ -729,7 +765,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=24" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=25" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 function telaBuscar(params) {
