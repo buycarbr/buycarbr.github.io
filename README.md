@@ -87,5 +87,6 @@ Site estático: `index.html`, `styles.css`, `config.js`, `app.js`,
 A biblioteca do Supabase é carregada do CDN oficial
 (`@supabase/supabase-js@2` via jsDelivr).
 
-Fotos da vitrine inicial: Wikimedia Commons, com autores e licenças em
+Fotos da vitrine inicial e logotipos das marcas no filtro de busca
+(`assets/marcas/`): Wikimedia Commons, com autores e licenças em
 [CREDITOS.md](CREDITOS.md).

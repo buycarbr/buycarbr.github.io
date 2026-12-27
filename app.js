@@ -650,6 +650,35 @@ function limparFiltrosBusca() {
 }
 const iniciaisMarca = marca => String(marca || '?').split(/\s+/)
   .map(parte => parte[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
+/* Logotipos das montadoras (assets/marcas/, fontes e licenças em
+   CREDITOS.md) para identificar a marca no filtro. A chave é o nome
+   normalizado (sem acento, espaço ou hífen); marca fora do mapa
+   continua com o círculo de iniciais. */
+const LOGOS_MARCAS = {
+  audi: 'audi', bmw: 'bmw', chevrolet: 'chevrolet', fiat: 'fiat',
+  ford: 'ford', honda: 'honda', hyundai: 'hyundai', jeep: 'jeep',
+  mitsubishi: 'mitsubishi', porsche: 'porsche', toyota: 'toyota',
+  volkswagen: 'volkswagen', vw: 'volkswagen', renault: 'renault',
+  nissan: 'nissan', peugeot: 'peugeot', citroen: 'citroen', kia: 'kia',
+  mercedes: 'mercedes-benz', mercedesbenz: 'mercedes-benz',
+  volvo: 'volvo', landrover: 'land-rover', ram: 'ram', byd: 'byd',
+  gwm: 'gwm', greatwall: 'gwm', greatwallmotors: 'gwm',
+  chery: 'chery', caoachery: 'chery', suzuki: 'suzuki',
+  subaru: 'subaru', mini: 'mini', alfaromeo: 'alfa-romeo',
+  lexus: 'lexus', tesla: 'tesla', iveco: 'iveco'
+};
+const logoMarca = marca => {
+  const chave = String(marca || '').normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return LOGOS_MARCAS[chave] || null;
+};
+const htmlCirculoMarca = marca => {
+  const logo = logoMarca(marca);
+  return logo
+    ? '<span class="marca-circulo com-logo" aria-hidden="true">' +
+      '<img src="assets/marcas/' + logo + '.png?v=18" alt="" loading="lazy"></span>'
+    : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
+};
 function telaBuscar(params) {
   const orcParam = params.get('orcamento');
   if (orcParam) {
@@ -683,7 +712,7 @@ function telaBuscar(params) {
     marcas.map(m =>
       '<button type="button" class="marca-opcao' + (filtrosBusca.marcas.has(m) ? ' selecionada' : '') +
       '" data-marca="' + esc(m) + '" aria-pressed="' + filtrosBusca.marcas.has(m) + '">' +
-      '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(m)) + '</span>' +
+      htmlCirculoMarca(m) +
       '<span class="marca-nome">' + esc(m) + '</span>' +
       '<span class="filtro-contagem">(' + contar(c => c.marca === m).toLocaleString('pt-BR') + ')</span></button>'
     ).join('') + '</div></section>' +

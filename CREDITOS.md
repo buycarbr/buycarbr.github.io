@@ -26,3 +26,50 @@ Observações:
 - `porsche911.jpg`: versão Carrera S da geração 992.
 - `q5.jpg`: Audi Q5 FY (2ª geração) já na versão facelift.
 - `hilux.jpg`: versão DX de trabalho da Hilux 2017 (geração 2016+).
+
+## Logotipos das marcas (filtro de busca)
+
+Os logotipos abaixo identificam cada montadora no filtro de marcas da busca
+(uso nominativo: apenas para o cliente reconhecer a marca dos carros anunciados,
+sem sugerir parceria ou endosso). Arquivos obtidos do Wikimedia Commons;
+cada um foi renderizado/recortado para PNG com fundo transparente e otimizado
+para a web, sem redesenhar o logotipo. As marcas pertencem aos seus donos.
+
+| Arquivo | Marca | Autor/fonte no Commons | Licença do arquivo | Página no Wikimedia Commons |
+|---|---|---|---|---|
+| `assets/marcas/audi.png` | Audi | Strichpunkt / KMS Team | Domínio público | https://commons.wikimedia.org/wiki/File:Audi-Logo_2016.svg |
+| `assets/marcas/bmw.png` | BMW | BMW | Domínio público | https://commons.wikimedia.org/wiki/File:BMW.svg |
+| `assets/marcas/chevrolet.png` | Chevrolet | Diego HC | Domínio público | https://commons.wikimedia.org/wiki/File:Chevrolet-logo.png |
+| `assets/marcas/fiat.png` | Fiat | Karol91 | Domínio público | https://commons.wikimedia.org/wiki/File:Fiat_logo.svg |
+| `assets/marcas/ford.png` | Ford | Ford motor company | Domínio público | https://commons.wikimedia.org/wiki/File:Ford-Logo-Vector.svg |
+| `assets/marcas/honda.png` | Honda | Honda Motor Co., Ltd. and its subsidiaries and affiliates. | Domínio público | https://commons.wikimedia.org/wiki/File:Honda_auto_logo.svg |
+| `assets/marcas/hyundai.png` | Hyundai | Hyundai Motor Company | Domínio público | https://commons.wikimedia.org/wiki/File:Hyundai_Motor_Company_logo.svg |
+| `assets/marcas/jeep.png` | Jeep | AxG | Domínio público | https://commons.wikimedia.org/wiki/File:Jeep_logo.svg |
+| `assets/marcas/mitsubishi.png` | Mitsubishi | Mitsubishi | Domínio público | https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg |
+| `assets/marcas/porsche.png` | Porsche | Autor desconhecido | Domínio público | https://commons.wikimedia.org/wiki/File:Porsche_Schriftzug.svg |
+| `assets/marcas/toyota.png` | Toyota | Toyota Motor Corporation | Domínio público | https://commons.wikimedia.org/wiki/File:Toyota_Logo.svg |
+| `assets/marcas/volkswagen.png` | Volkswagen | Volkswagen | Domínio público | https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg |
+| `assets/marcas/renault.png` | Renault | Renault / Reproduction : Kilyann Le Hen | Domínio público | https://commons.wikimedia.org/wiki/File:Renault_2021_Text.svg |
+| `assets/marcas/nissan.png` | Nissan | Nissan Motor Corporation | Domínio público | https://commons.wikimedia.org/wiki/File:Nissan_2020_logo.svg |
+| `assets/marcas/peugeot.png` | Peugeot | Flexingflex1224 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) | https://commons.wikimedia.org/wiki/File:Peugeot_logo_1991-1998.png |
+| `assets/marcas/citroen.png` | Citroën | Citroën | Domínio público | https://commons.wikimedia.org/wiki/File:Citroen_2022.svg |
+| `assets/marcas/kia.png` | Kia | Kia Corporation | Domínio público | https://commons.wikimedia.org/wiki/File:KIA_logo3.svg |
+| `assets/marcas/mercedes-benz.png` | Mercedes-Benz | Mercedes-Benz | Domínio público | https://commons.wikimedia.org/wiki/File:Mercedes-Benz_Logo_2010.svg |
+| `assets/marcas/volvo.png` | Volvo | Designed by Karl-Erik Forsberg in the 1950s. | Domínio público | https://commons.wikimedia.org/wiki/File:Volvo_logo.svg |
+| `assets/marcas/land-rover.png` | Land Rover | marsal200 | Domínio público | https://commons.wikimedia.org/wiki/File:Land_Rover_logo.jpg |
+| `assets/marcas/ram.png` | Ram | FCA US LLC | Domínio público | https://commons.wikimedia.org/wiki/File:Ram_Trucks_2025_wordmark.svg |
+| `assets/marcas/byd.png` | BYD | BYD | Domínio público | https://commons.wikimedia.org/wiki/File:BYD_Auto_2022_logo.svg |
+| `assets/marcas/gwm.png` | GWM | Great Wall Motor | Domínio público | https://commons.wikimedia.org/wiki/File:Great_Wall_Motor_2025_logo.png |
+| `assets/marcas/chery.png` | Chery | Chery | Domínio público | https://commons.wikimedia.org/wiki/File:Chery_logo.svg |
+| `assets/marcas/suzuki.png` | Suzuki | Suzuki Motor Corporation | Domínio público | https://commons.wikimedia.org/wiki/File:Suzuki_logo_2025_(vertical).svg |
+| `assets/marcas/subaru.png` | Subaru | Subaru | Domínio público | https://commons.wikimedia.org/wiki/File:Subaru_logo.svg |
+| `assets/marcas/mini.png` | Mini | BMW / SVG por CMetalCore | Domínio público | https://commons.wikimedia.org/wiki/File:MINI_logo.svg |
+| `assets/marcas/alfa-romeo.png` | Alfa Romeo | ГП | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | https://commons.wikimedia.org/wiki/File:Alfa_Rome-logo.jpg |
+| `assets/marcas/lexus.png` | Lexus | Glebushko0703 | Domínio público | https://commons.wikimedia.org/wiki/File:Lexus_Logo.svg |
+| `assets/marcas/tesla.png` | Tesla | Tesla | Domínio público | https://commons.wikimedia.org/wiki/File:Tesla_Motors.svg |
+| `assets/marcas/iveco.png` | Iveco | Iveco Group N.V. | Domínio público | https://commons.wikimedia.org/wiki/File:Iveco_Logo_2023.svg |
+
+Observações:
+
+- `alfa-romeo.png` e `land-rover.png`: recorte do emblema a partir de foto do Commons (licença na tabela).
+- Marcas sem arquivo livre confiável no Commons (ex.: Jaguar e Scania) continuam com o círculo de iniciais no filtro.
