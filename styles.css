@@ -3,7 +3,7 @@
      roxo escuro como cor de destaque e botoes. */
   --fundo:#f3f4f6; --fundo2:#e9ebef; --cartao:#ffffff; --cartao2:#f8f7fc;
   --roxo:#6d28d9; --roxo-claro:#7c3aed; --roxo-suave:#6d28d9;
-  --texto:#1f2430; --texto2:#5b6472; --borda:#e2e0ea; --ok:#047857; --erro:#dc2626;
+  --texto:#1f2430; --texto2:#5b6472; --cabecalho:#2a1454; --borda:#e2e0ea; --ok:#047857; --erro:#dc2626;
   --sombra:0 10px 30px rgba(31,36,48,.10);
   --campo-altura:3.1rem; --campo-raio:.75rem;
 }
@@ -15,21 +15,21 @@ a{color:var(--roxo-suave);text-decoration:none}
 a:hover{text-decoration:underline}
 img{max-width:100%;display:block}
 .topo{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1.2rem;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border-bottom:1px solid var(--borda)}
-.logo{display:inline-flex;min-height:44px;align-items:center;gap:.5rem;font-weight:800;letter-spacing:.06em;color:var(--texto);font-size:1.15rem}
+.logo{display:inline-flex;min-height:44px;align-items:center;gap:.5rem;font-weight:800;letter-spacing:.06em;color:var(--cabecalho);font-size:1.15rem}
 .logo-img{width:2.4rem;height:2.4rem;border-radius:.55rem;box-shadow:0 4px 14px rgba(109,40,217,.18)}
 .menu{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;margin-left:auto}
 .rotulo-curto{display:none}
-.menu a{color:var(--texto2);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
+.menu a{color:var(--cabecalho);font-weight:600;display:inline-flex;align-items:center;min-height:44px}
 .menu a:hover{color:var(--roxo)}
-.menu-sair{min-height:44px;border:0;background:transparent;color:var(--texto2);font:inherit;font-weight:600;cursor:pointer;padding:0;white-space:nowrap}
+.menu-sair{min-height:44px;border:0;background:transparent;color:var(--cabecalho);font:inherit;font-weight:600;cursor:pointer;padding:0;white-space:nowrap}
 .menu-sair:hover{color:var(--roxo)}
 /* Cabeçalho desktop/tablet: mesmo desenho estratégico do mobile —
    logo centralizada e menus divididos dos dois lados. A opção
    "Anunciar carro" é só do administrador.
    Deslogado: Início + Encontrar meu carro | Favoritos +
-   Entrar/Cadastrar + Instalar o app (2 de um lado, 3 do outro).
+   Entrar/Cadastrar + Instalar app (2 de um lado, 3 do outro).
    Cliente logado: Início + Encontrar meu carro + Favoritos |
-   Meus carros + Minha conta + Sair + Instalar o app (3 | 4).
+   Meus carros + Minha conta + Sair + Instalar app (3 | 4).
    Admin: menu enxuto sem itens de cliente — Início +
    Administração + Anunciar carro de um lado, Meus carros +
    Minha conta + Sair + Instalar do outro (3 | 4).
@@ -63,7 +63,7 @@ img{max-width:100%;display:block}
 /* Menu do administrador (body.eh-admin): sem itens de cliente,
    mas com "Anunciar carro" (só admin anuncia).
    Ordem visual: Início + Administração + Anunciar carro |
-   Meus carros + Minha conta + Sair + Instalar o app. A ordem
+   Meus carros + Minha conta + Sair + Instalar app. A ordem
    no HTML não muda; quem reposiciona é o order abaixo. */
 body.eh-admin #menu-inicio{order:1}
 body.eh-admin #menu-admin{order:2}
