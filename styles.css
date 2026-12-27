@@ -158,7 +158,6 @@ input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
 .rodape .logo{margin:0;justify-content:center}
 .rodape nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem 1.4rem}
 .rodape-nota{color:var(--texto2)}
-.rodape-fim{text-align:center;color:var(--texto2);margin:1.4rem 0 0}
 @media (max-width:560px){
   .rodape nav{flex-direction:column;gap:0}
 }
