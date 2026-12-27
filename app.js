@@ -910,17 +910,30 @@ function telaDetalhe(id) {
     app.querySelectorAll('[data-foto]').forEach(x => x.classList.toggle('ativa', x === b));
   }));
   if (c.vendedor_id) {
-    sb.from('vendedores_publicos').select('id,nome,instagram').eq('id', c.vendedor_id).maybeSingle()
-      .then(({ data }) => {
-        const el = $('#vendedor-nome');
-        if (!el) return;
-        if (data && data.nome) {
-          el.innerHTML = esc(data.nome) + (data.instagram
-            ? ' · <a href="https://instagram.com/' + esc(String(data.instagram).replace(/^@/, '')) +
-              '" target="_blank" rel="noopener">@' + esc(String(data.instagram).replace(/^@/, '')) + '</a>'
-            : '');
-        } else el.textContent = 'Vendedor particular';
-      }, () => { const el = $('#vendedor-nome'); if (el) el.textContent = 'Vendedor particular'; });
+    /* A view só devolve o telefone se o vendedor marcou "Mostrar meu
+       contato em todos os anúncios". Se a migração ainda não foi
+       aplicada, tenta sem a coluna nova. */
+    const mostrarVendedor = data => {
+      const el = $('#vendedor-nome');
+      if (!el) return;
+      if (data && data.nome) {
+        el.innerHTML = esc(data.nome) + (data.instagram
+          ? ' · <a href="https://instagram.com/' + esc(String(data.instagram).replace(/^@/, '')) +
+            '" target="_blank" rel="noopener">@' + esc(String(data.instagram).replace(/^@/, '')) + '</a>'
+          : '') + (data.telefone
+          ? ' · <a href="https://wa.me/55' + esc(digitosTelefone(data.telefone)) +
+            '" target="_blank" rel="noopener">' + esc(mascaraTelefone(data.telefone)) + '</a>'
+          : '');
+      } else el.textContent = 'Vendedor particular';
+    };
+    sb.from('vendedores_publicos').select('id,nome,instagram,telefone').eq('id', c.vendedor_id).maybeSingle()
+      .then(({ data, error }) => {
+        if (error) {
+          return sb.from('vendedores_publicos').select('id,nome,instagram').eq('id', c.vendedor_id).maybeSingle()
+            .then(({ data: dadosAntigos }) => mostrarVendedor(dadosAntigos), () => mostrarVendedor(null));
+        }
+        mostrarVendedor(data);
+      }, () => mostrarVendedor(null));
   }
   $('#btn-compartilhar').addEventListener('click', async () => {
     const dados = {

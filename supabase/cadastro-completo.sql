@@ -22,7 +22,8 @@
 -- RLS: nenhuma política nova é necessária. perfis já é legível/alterável
 -- só pelo dono e pelo admin; veiculos continua público só nos ativos;
 -- interesses continua restrito aos envolvidos. A view
--- vendedores_publicos NÃO expõe telefone/endereço.
+-- vendedores_publicos passa a expor o telefone SOMENTE de quem marcou
+-- "mostrar meu contato em todos os anúncios" (endereço nunca).
 -- ============================================================================
 
 
@@ -183,7 +184,21 @@ update public.veiculos v
 
 
 -- ============================================================================
--- 4. Conferência (opcional)
+-- 4. View pública do vendedor: telefone só com autorização do dono
+-- ============================================================================
+create or replace view public.vendedores_publicos as
+  select id,
+         nome,
+         instagram,
+         case when mostrar_contato then telefone end as telefone
+    from public.perfis;
+
+revoke all on table public.vendedores_publicos from public, anon, authenticated;
+grant select on table public.vendedores_publicos to anon, authenticated;
+
+
+-- ============================================================================
+-- 5. Conferência (opcional)
 -- ============================================================================
 -- select marca, modelo, ano, ano_modelo, cor, carroceria, final_placa,
 --        aceita_troca
