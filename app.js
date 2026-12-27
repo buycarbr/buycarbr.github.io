@@ -597,7 +597,6 @@ function linkConversarCarro(c) {
 }
 function cardCarro(c, orcamento) {
   const fav = favoritosSet.has(c.id);
-  const dentro = orcamento != null && Number(c.preco) <= orcamento;
   const foto = fotosCarro(c)[0];
   const local = cidadeUf(c);
   return '<article class="card">' +
@@ -607,7 +606,6 @@ function cardCarro(c, orcamento) {
       : '<div class="sem-foto" aria-hidden="true">BUY CAR</div>') +
     '</a><div class="card-corpo">' +
     (c.destaque ? '<span class="selo">Destaque</span> ' : '') +
-    (dentro ? '<span class="selo selo-ok">Dentro do orçamento</span>' : '') +
     '<h3>' + esc(nomeCarro(c)) + '</h3>' +
     '<p class="meta">' + esc(c.ano) + ' · ' + kmFmt(c.km) + ' · ' + esc(c.cambio || '') + ' · ' + esc(c.combustivel || '') +
     (local ? '<br>' + esc(local) : '') + '</p>' +
@@ -833,7 +831,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=28" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=29" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
