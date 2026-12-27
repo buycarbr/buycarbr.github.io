@@ -153,11 +153,15 @@ input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
 .btn-conversar svg{flex:none}
 .painel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.2rem}
 .painel-card{background:var(--cartao);border:1px solid var(--borda);border-radius:1.1rem;padding:1.2rem;box-shadow:var(--sombra)}
-.rodape{border-top:1px solid var(--borda);background:var(--fundo2);padding:2rem 1.2rem 1.2rem;margin-top:2rem}
-.rodape-grade{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:1fr auto;gap:1.4rem;align-items:start}
-.rodape nav{display:flex;flex-direction:column;gap:.5rem}
+.rodape{border-top:1px solid var(--borda);background:var(--fundo2);padding:2rem 1.2rem 1.2rem;margin-top:2rem;text-align:center}
+.rodape-grade{max-width:1240px;margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:1rem}
+.rodape .logo{margin:0;justify-content:center}
+.rodape nav{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.25rem 1.4rem}
 .rodape-nota{color:var(--texto2)}
-.rodape-fim{text-align:center;color:var(--texto2);margin-top:1.6rem}
+.rodape-fim{text-align:center;color:var(--texto2);margin:1.4rem 0 0}
+@media (max-width:560px){
+  .rodape nav{flex-direction:column;gap:0}
+}
 .install-banner{position:fixed;left:1rem;right:1rem;bottom:1rem;z-index:40;display:flex;gap:.8rem;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid #ddd6fe;border-radius:1.1rem;padding:1rem 1.2rem;box-shadow:var(--sombra);max-width:640px;margin:0 auto}
 .install-banner p{margin:.15rem 0 0;color:var(--texto2)}
 .modal{position:fixed;inset:0;z-index:50;background:rgba(31,36,48,.55);display:grid;place-items:center;padding:1rem}
@@ -401,7 +405,7 @@ input[type=file]{width:100%;padding:.7rem .9rem;border-radius:var(--campo-raio);
 .card .acoes .btn-admin-card{grid-column:1/-1}
 .detalhe{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 .detalhe h1,.detalhe p{overflow-wrap:anywhere}
-.rodape nav a{display:inline-flex;align-items:center;min-height:44px}
+.rodape nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;text-align:center}
 .grade{grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
 .painel-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
 .rodape{padding-bottom:calc(5.5rem + env(safe-area-inset-bottom))}

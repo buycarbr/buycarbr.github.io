@@ -670,7 +670,7 @@ let orcamento = 10000;
 let orcamentoAplicado = null; // filtra automaticamente ao mexer no seletor / confirmar
 function htmlSimulador() {
   return '<section class="simulador" aria-labelledby="sim-titulo">' +
-    '<h2 id="sim-titulo">Qual é o seu orçamento para o próximo carro?</h2>' +
+    '<h2 id="sim-titulo">Defina o valor máximo para o seu próximo carro</h2>' +
     '<p class="valor-orcamento" id="valor-orcamento" aria-live="polite">' + brl(orcamento) + '</p>' +
     '<input type="range" id="slider-orcamento" min="10000" max="500000" step="1000" value="' + orcamento + '" aria-label="Orçamento em reais, de 10 mil a 500 mil">' +
     '<p class="orcamento-contagem" id="orcamento-contagem" aria-live="polite"></p>' +
@@ -721,24 +721,17 @@ function ligarSimulador(aoAplicar) {
 
 /* ---------- telas: início, busca, detalhe, favoritos ---------- */
 function telaInicio() {
-  let seloHero, vitrine;
+  let vitrine;
   if (carregando) {
-    seloHero = '<span class="selo">Carregando carros...</span>';
     vitrine = htmlCarregando('Carregando carros...');
   } else if (erroCarga) {
-    seloHero = '<span class="selo">Marketplace automotivo</span>';
     vitrine = htmlErroCarga();
   } else if (!veiculos.length) {
-    seloHero = '<span class="selo">Novos carros chegando em breve</span>';
     vitrine = '<div class="estado"><h2>Os primeiros carros estão a caminho</h2>' +
       '<p>Estamos preparando a vitrine com os primeiros carros. Volte em breve para conferir as novidades.</p>' +
       '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
       (ehAdmin() ? 'Gerenciar carros' : 'Encontrar meu carro') + '</a></p></div>';
   } else {
-    const menor = Math.min(...veiculos.map(c => Number(c.preco)));
-    seloHero = '<span class="selo">' + veiculos.length +
-      (veiculos.length === 1 ? ' carro disponível' : ' carros disponíveis') +
-      ' · a partir de ' + brl(menor) + '</span>';
     if (ehAdmin()) {
       const destaques = veiculos.filter(c => c.destaque);
       const lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
@@ -759,7 +752,7 @@ function telaInicio() {
   }
   const admin = ehAdmin();
   app.innerHTML =
-    '<section class="hero' + (admin ? '' : ' hero-sem-acoes') + '">' + seloHero +
+    '<section class="hero' + (admin ? '' : ' hero-sem-acoes') + '">' +
     '<h1>Encontre o carro ideal para você.</h1>' +
     /* Sem botão no hero do cliente (pedido do João): a listagem com
        filtros laterais já está na própria home, logo abaixo do
@@ -857,7 +850,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=35" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=36" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
