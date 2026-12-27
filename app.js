@@ -672,11 +672,12 @@ const logoMarca = marca => {
     .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
   return LOGOS_MARCAS[chave] || null;
 };
+const LOGOS_ALTAS = new Set(['porsche', 'alfa-romeo', 'citroen', 'renault']);
 const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
-    ? '<span class="marca-circulo com-logo" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=20" alt="" loading="lazy"></span>'
+    ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
+      '<img src="assets/marcas/' + logo + '.png?v=21" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 function telaBuscar(params) {
