@@ -154,6 +154,12 @@ input:focus,select:focus{outline:2px solid var(--roxo-claro);outline-offset:1px}
 .specs strong{display:block;font-weight:700;line-height:1.35;overflow-wrap:break-word}
 .specs span{display:block;color:var(--texto2);font-size:.85rem;margin-bottom:.2rem}
 .acoes{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1.1rem}
+/* "Conversar" (WhatsApp) no card: linha própria abaixo de Ver detalhes/Favoritar */
+.card .acoes .btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px}
+.btn-conversar{flex:1 1 100%;gap:.5rem;background:#1faa55;border-color:transparent;color:#fff;font-weight:800;box-shadow:0 8px 22px rgba(31,170,85,.35)}
+.btn-conversar:hover{background:#178a44;color:#fff;text-decoration:none}
+.btn-conversar:focus-visible{outline:3px solid #14532d;outline-offset:2px}
+.btn-conversar svg{flex:none}
 .painel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1.2rem}
 .painel-card{background:var(--cartao);border:1px solid var(--borda);border-radius:1.1rem;padding:1.2rem;box-shadow:var(--sombra)}
 .rodape{border-top:1px solid var(--borda);background:var(--fundo2);padding:2rem 1.2rem 1.2rem;margin-top:2rem}

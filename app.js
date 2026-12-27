@@ -581,6 +581,20 @@ function ligarFavoritos(raiz) {
 }
 
 /* ---------- card de veículo ---------- */
+/* "Conversar" no card: abre o WhatsApp respondendo ao anúncio —
+   número do vendedor se houver, senão o geral do config.js.
+   Sem número válido, o botão não aparece (nada de botão morto). */
+const ICONE_WHATSAPP = '<svg viewBox="0 0 32 32" width="20" height="20" fill="currentColor" aria-hidden="true" focusable="false"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.4.7 4.7 2 6.7L4.6 27l5.6-1.3c1.7 1 3.7 1.5 5.8 1.5 6.6 0 12-5.3 12-11.9S22.6 3 16 3zm5.9 16.9c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2z"/></svg>';
+function linkConversarCarro(c) {
+  const doVendedor = digitosTelefone(c.whatsapp);
+  const numero = telefoneValido(doVendedor) ? doVendedor : digitosTelefone(CONFIG.WHATSAPP_CONTATO);
+  if (!telefoneValido(numero)) return '';
+  const nomeCompleto = [c.marca, c.modelo, c.versao].filter(Boolean).join(' ');
+  const linkDetalhe = location.origin + location.pathname + '#/carro/' + c.id;
+  const mensagem = 'Olá! Vi o anúncio do ' + nomeCompleto + ' (' + c.ano + ') por ' +
+    brl(c.preco) + ' no BUY CAR e quero mais informações. ' + linkDetalhe;
+  return 'https://wa.me/55' + numero + '?text=' + encodeURIComponent(mensagem);
+}
 function cardCarro(c, orcamento) {
   const fav = favoritosSet.has(c.id);
   const dentro = orcamento != null && Number(c.preco) <= orcamento;
@@ -601,7 +615,12 @@ function cardCarro(c, orcamento) {
     '<div class="acoes"><a class="btn btn-roxo" href="#/carro/' + c.id + '">Ver detalhes</a>' +
     (ehAdmin() ? ''
       : '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav + '">' +
-        (fav ? '❤ Favoritado' : '♡ Favoritar') + '</button>') + '</div>' +
+        (fav ? '❤ Favoritado' : '♡ Favoritar') + '</button>' +
+        (linkConversarCarro(c)
+          ? '<a class="btn btn-conversar" href="' + esc(linkConversarCarro(c)) + '" target="_blank" rel="noopener" ' +
+            'aria-label="Conversar no WhatsApp sobre o anúncio do ' + esc(nomeCarro(c)) + '">' +
+            ICONE_WHATSAPP + '<span>Conversar</span></a>'
+          : '')) + '</div>' +
     '</div></article>';
 }
 
@@ -814,7 +833,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=27" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=28" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
