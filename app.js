@@ -650,7 +650,6 @@ function cardCarro(c, orcamento) {
     '<h3>' + esc(nomeCarro(c)) + '</h3>' +
     '<p class="meta">' + [c.ano, kmFmt(c.km), c.cambio, c.combustivel].filter(Boolean).map(esc).join(' · ') +
     (local ? '<br>' + esc(local) : '') + '</p>' +
-    (!c.vendedor_id ? '<span class="foto-ilustrativa">Foto ilustrativa do modelo</span>' : '') +
     '<p class="preco">' + brl(c.preco) + '</p>' +
     '<div class="acoes"><a class="btn btn-roxo' + (ehAdmin() ? ' btn-admin-card' : '') + '" href="#/carro/' + c.id +
     '" aria-label="Ver detalhes de ' + esc(nomeCarro(c)) + '">Ver detalhes</a>' +
@@ -870,7 +869,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=31" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=32" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1157,7 +1156,6 @@ function telaDetalhe(id) {
     (c.versao ? '<p class="detalhe-versao">' + esc(c.versao) + '</p>' : '') +
     '<p class="preco">' + brl(c.preco) + '</p>' +
     (c.descricao ? '<p>' + esc(c.descricao) + '</p>' : '') +
-    (!c.vendedor_id ? '<p class="foto-ilustrativa">Foto ilustrativa do modelo. Confira o carro pessoalmente antes de fechar negócio.</p>' : '') +
     '<div class="specs">' +
     (c.cidade ? '<div><span>Cidade</span>' + '<strong>' + esc(c.cidade + (c.uf ? ' - ' + c.uf : '')) + '</strong></div>' : '') +
     '<div><span>Ano</span>' + '<strong>' + esc(c.ano) + (c.ano_modelo ? '/' + esc(c.ano_modelo) : '') + '</strong></div>' +

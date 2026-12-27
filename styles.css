@@ -404,7 +404,6 @@ input[type=file]{width:100%;padding:.7rem .9rem;border-radius:var(--campo-raio);
 .card .acoes{display:grid;grid-template-columns:1fr 1fr;align-items:stretch}
 .card .acoes .btn-conversar{grid-column:1/-1}
 .card .acoes .btn-admin-card{grid-column:1/-1}
-.foto-ilustrativa{display:block;font-size:.78rem;color:var(--texto2);font-style:italic;margin-top:.15rem}
 .detalhe{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
 .detalhe h1,.detalhe p{overflow-wrap:anywhere}
 .rodape nav a{display:inline-flex;align-items:center;min-height:44px}
