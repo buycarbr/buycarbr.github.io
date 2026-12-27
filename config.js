@@ -14,5 +14,5 @@
 window.BUYCAR_CONFIG = {
   SUPABASE_URL: 'https://cizwzavciczrrmpssfho.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_Hc4BdvqgTB83H2Yrcr1fEw_MshBCmxh',
-  WHATSAPP_CONTATO: ''
+  WHATSAPP_CONTATO: '5512987002802'
 };
