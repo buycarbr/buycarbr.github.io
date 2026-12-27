@@ -639,14 +639,14 @@ function telaInicio() {
 const filtrosBusca = {
   marcas: new Set(), anosEspecificos: new Set(), condicao: new Set(),
   cambios: new Set(), combustiveis: new Set(),
-  anoMin: '', anoMax: '', kmMin: '', kmMax: '', precoMax: '', ordem: 'preco-asc'
+  anoMin: '', anoMax: '', kmMin: '', kmMax: '', ordem: 'preco-asc'
 };
 function limparFiltrosBusca() {
   filtrosBusca.marcas.clear(); filtrosBusca.anosEspecificos.clear();
   filtrosBusca.condicao.clear(); filtrosBusca.cambios.clear();
   filtrosBusca.combustiveis.clear();
   filtrosBusca.anoMin = filtrosBusca.anoMax = '';
-  filtrosBusca.kmMin = filtrosBusca.kmMax = filtrosBusca.precoMax = '';
+  filtrosBusca.kmMin = filtrosBusca.kmMax = '';
 }
 const iniciaisMarca = marca => String(marca || '?').split(/\s+/)
   .map(parte => parte[0]).filter(Boolean).slice(0, 2).join('').toUpperCase();
@@ -676,7 +676,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=19" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=20" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 function telaBuscar(params) {
@@ -737,9 +737,6 @@ function telaBuscar(params) {
     '<div class="campo"><label for="f-km-max">Km máximo</label>' +
     '<input type="number" id="f-km-max" min="0" step="1000" placeholder="Ex.: 80000" value="' + esc(filtrosBusca.kmMax) + '"></div>' +
     '</div></section>' +
-    '<section class="filtro-secao"><h3>Preço</h3>' +
-    '<div class="campo"><label for="f-preco">Preço máximo (R$)</label>' +
-    '<input type="number" id="f-preco" min="0" step="1000" placeholder="Ex.: 80000" value="' + esc(filtrosBusca.precoMax) + '"></div></section>' +
     '<section class="filtro-secao"><h3>Performance</h3><h4>Câmbio</h4>' +
     checkboxFiltro('cambios', 'Automático', 'Automático', contar(c => cambioGrupo(c) === 'Automático')) +
     checkboxFiltro('cambios', 'Manual', 'Manual', contar(c => cambioGrupo(c) === 'Manual')) +
@@ -782,7 +779,6 @@ function telaBuscar(params) {
       if (f.condicao.size && !f.condicao.has(ehZeroKm(c) ? 'zero' : 'usado')) return false;
       if (f.kmMin !== '' && Number(c.km) < +f.kmMin) return false;
       if (f.kmMax !== '' && Number(c.km) > +f.kmMax) return false;
-      if (f.precoMax && Number(c.preco) > +f.precoMax) return false;
       if (f.cambios.size && !f.cambios.has(cambioGrupo(c))) return false;
       if (f.combustiveis.size && !f.combustiveis.has(combustivelCanonico(c.combustivel))) return false;
       if (orcamentoAplicado != null && Number(c.preco) > orcamentoAplicado) return false;
@@ -832,7 +828,6 @@ function telaBuscar(params) {
   };
   ligarNumero('f-ano-min', 'anoMin'); ligarNumero('f-ano-max', 'anoMax');
   ligarNumero('f-km-min', 'kmMin'); ligarNumero('f-km-max', 'kmMax');
-  ligarNumero('f-preco', 'precoMax');
   $('#f-ordem').addEventListener('change', e => { filtrosBusca.ordem = e.target.value; aplicar(); });
   $('#limpar-filtros').addEventListener('click', () => { limparFiltrosBusca(); telaBuscar(new URLSearchParams()); });
   const btnMobile = $('#btn-filtros-mobile');
