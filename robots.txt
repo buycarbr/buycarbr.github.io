@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /supabase/
 
 Sitemap: https://buycarbr.github.io/sitemap.xml

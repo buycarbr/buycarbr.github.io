@@ -7,8 +7,7 @@ e descubra carros disponíveis para compra.
 
 ## Versão atual
 
-Versão de produção, instalável como PWA (site instalável) e hospedada
-gratuitamente no GitHub Pages, com backend gratuito no Supabase:
+Versão de produção, instalável como PWA (site instalável) e hospedada no GitHub Pages, com backend no Supabase:
 
 - Vitrine pública de carros anunciados, com fotos, cidade/UF e destaques,
   em tema claro (cinza suave) com roxo escuro de destaque
@@ -29,8 +28,8 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
   "Filtros" recolhível): marca com logotipos, busca e contagens, ano em
   intervalo ou específico, usado/0 Km — 0 Km é até 100 km rodados —,
   quilometragem mínima/máxima, câmbio e combustível com contagens.
-  Um caminho só para ver/filtrar carros: botão principal do hero e
-  menu "Encontrar meu carro" levam à listagem com filtros. Busca com
+  Um caminho só para ver/filtrar carros: a listagem com filtros fica
+  na própria home e o menu "Encontrar meu carro" leva à busca. Busca com
   ordenação; detalhe com galeria e grade de especificações (cidade, ano,
   KM, câmbio, carroceria, combustível, final de placa, cor, aceita
   troca), favoritos, vistos recentemente e estimativa de financiamento
@@ -38,7 +37,8 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
   Carros); cliente comum não anuncia pelo site. Quem já tem carros
   cadastrados gerencia em "Meus carros" (editar, pausar, reativar,
   marcar vendido e excluir)
-- Interesses de compradores registrados e visíveis para o vendedor
+- Interesses de compradores registrados e visíveis para o vendedor e,
+  nos carros da vitrine, na aba Interesses da Administração
 - Botão flutuante **"Fale conosco"** (WhatsApp): aparece quando
   `WHATSAPP_CONTATO` está preenchido em `config.js` (só dígitos com DDD);
   no detalhe de carro com WhatsApp do vendedor, fala com o vendedor
@@ -48,7 +48,8 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
   administrador, redefinir senha por link de e-mail ou senha temporária,
   banir/desbanir, excluir) e gestão de todos os carros (adicionar, editar,
   pausar, vendido, remover)
-- Funciona offline depois da primeira visita (app shell em cache)
+- Instalável como PWA; sem conexão, mostra o app em cache e pede para
+  tentar de novo (os carros vêm sempre da rede)
 
 O CPF completo nunca é gravado: o banco guarda só a versão mascarada e um
 resumo criptográfico (hash) para evitar contas duplicadas.
@@ -67,7 +68,9 @@ resumo criptográfico (hash) para evitar contas duplicadas.
    credenciais OAuth no Google Cloud, ative o provedor Google no Supabase
    Auth e execute `supabase/google.sql` no SQL Editor (trigger lê o nome
    dos metadados do Google; idempotente). Execute também
-   `supabase/cadastro-completo.sql` (colunas de endereço/telefone no
+   `supabase/cadastro-completo.sql` e `supabase/revisao-geral.sql`
+   (papéis no banco, interesses com consentimento e view pública de
+   vendedores; colunas de endereço/telefone no
    perfil, especificações do veículo, consentimento de contato nos
    interesses e especificações da vitrine inicial; idempotente).
 4. Publique a Edge Function de administração (a chave `service_role` é
@@ -75,6 +78,7 @@ resumo criptográfico (hash) para evitar contas duplicadas.
 
    ```bash
    supabase functions deploy admin --project-ref <ref-do-projeto>
+   supabase functions deploy excluir-minha-conta --project-ref <ref-do-projeto>
    ```
 
 5. Depois que o administrador criar a conta pelo site, marque-o como admin

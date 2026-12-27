@@ -1,4 +1,4 @@
-# Créditos das fotos dos carros de demonstração
+# Créditos das fotos dos carros da vitrine inicial (fotos ilustrativas do modelo)
 
 As fotos abaixo são de veículos reais, obtidas do Wikimedia Commons sob licenças livres.
 Para uso no BUY CAR, cada imagem foi redimensionada para 800 px de largura e recomprimida em JPEG (qualidade web), sem outras alterações de conteúdo.
@@ -73,3 +73,6 @@ Observações:
 
 - `alfa-romeo.png` e `land-rover.png`: recorte do emblema a partir de foto do Commons (licença na tabela). `porsche.png`: brasão completo do Commons com fundo removido e respiro transparente para caber no círculo do filtro.
 - Marcas sem arquivo livre confiável no Commons (ex.: Jaguar e Scania) continuam com o círculo de iniciais no filtro.
+
+
+Adaptações (recorte, redimensionamento e recompressão) de imagens em licença CC BY-SA seguem a mesma licença da obra original.

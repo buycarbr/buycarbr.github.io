@@ -335,7 +335,7 @@ async function acaoListarUsuarios(ctx: Contexto) {
     if (typeof corpo.busca !== "string") {
       throw new ErroHttp(400, "busca deve ser um texto.");
     }
-    busca = corpo.busca.trim().toLowerCase();
+    busca = corpo.busca.trim().toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
   const pagina = inteiroOpcional(corpo.pagina, "pagina", 1);
   const porPagina = Math.min(
@@ -367,8 +367,9 @@ async function acaoListarUsuarios(ctx: Contexto) {
 
   const filtrados = busca
     ? todos.filter((u) =>
-      (u.nome ?? "").toLowerCase().includes(busca) ||
-      (u.email ?? "").toLowerCase().includes(busca)
+      (u.nome ?? "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(busca) ||
+      (u.email ?? "").toLowerCase().includes(busca) ||
+      (u.cpf_mascarado ?? "").includes(busca)
     )
     : todos;
 

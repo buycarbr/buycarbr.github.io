@@ -3,52 +3,66 @@
    Só o próprio domínio é cacheado. Requisições ao Supabase (*.supabase.co)
    e ao CDN da biblioteca nunca são cacheadas: dados e sessão vêm sempre
    da rede, frescos. */
-const CACHE = 'buycar-v30';
+const CACHE = 'buycar-v31';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=30',
-  '/config.js?v=30',
-  '/app.js?v=30',
+  '/styles.css?v=31',
+  '/config.js?v=31',
+  '/app.js?v=31',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.png?v=30',
-  '/icons/icon-512.png?v=30',
-  '/icons/icon-maskable-512.png?v=30',
-  '/icons/apple-touch-icon.png?v=30',
-  '/icons/favicon-32.png?v=30',
-  '/icons/logo.svg?v=30',
-  '/assets/marcas/alfa-romeo.png?v=30',
-  '/assets/marcas/audi.png?v=30',
-  '/assets/marcas/bmw.png?v=30',
-  '/assets/marcas/byd.png?v=30',
-  '/assets/marcas/chery.png?v=30',
-  '/assets/marcas/chevrolet.png?v=30',
-  '/assets/marcas/citroen.png?v=30',
-  '/assets/marcas/fiat.png?v=30',
-  '/assets/marcas/ford.png?v=30',
-  '/assets/marcas/gwm.png?v=30',
-  '/assets/marcas/honda.png?v=30',
-  '/assets/marcas/hyundai.png?v=30',
-  '/assets/marcas/iveco.png?v=30',
-  '/assets/marcas/jeep.png?v=30',
-  '/assets/marcas/kia.png?v=30',
-  '/assets/marcas/land-rover.png?v=30',
-  '/assets/marcas/lexus.png?v=30',
-  '/assets/marcas/mercedes-benz.png?v=30',
-  '/assets/marcas/mini.png?v=30',
-  '/assets/marcas/mitsubishi.png?v=30',
-  '/assets/marcas/nissan.png?v=30',
-  '/assets/marcas/peugeot.png?v=30',
-  '/assets/marcas/porsche.png?v=30',
-  '/assets/marcas/ram.png?v=30',
-  '/assets/marcas/renault.png?v=30',
-  '/assets/marcas/subaru.png?v=30',
-  '/assets/marcas/suzuki.png?v=30',
-  '/assets/marcas/tesla.png?v=30',
-  '/assets/marcas/toyota.png?v=30',
-  '/assets/marcas/volkswagen.png?v=30',
-  '/assets/marcas/volvo.png?v=30'
+  '/icons/icon-192.png?v=31',
+  '/icons/icon-512.png?v=31',
+  '/icons/icon-maskable-512.png?v=31',
+  '/icons/apple-touch-icon.png?v=31',
+  '/icons/favicon-32.png?v=31',
+  '/icons/logo.svg?v=31',
+  '/assets/marcas/alfa-romeo.png?v=31',
+  '/assets/marcas/audi.png?v=31',
+  '/assets/marcas/bmw.png?v=31',
+  '/assets/marcas/byd.png?v=31',
+  '/assets/marcas/chery.png?v=31',
+  '/assets/marcas/chevrolet.png?v=31',
+  '/assets/marcas/citroen.png?v=31',
+  '/assets/marcas/fiat.png?v=31',
+  '/assets/marcas/ford.png?v=31',
+  '/assets/marcas/gwm.png?v=31',
+  '/assets/marcas/honda.png?v=31',
+  '/assets/marcas/hyundai.png?v=31',
+  '/assets/marcas/iveco.png?v=31',
+  '/assets/marcas/jeep.png?v=31',
+  '/assets/marcas/kia.png?v=31',
+  '/assets/marcas/land-rover.png?v=31',
+  '/assets/marcas/lexus.png?v=31',
+  '/assets/marcas/mercedes-benz.png?v=31',
+  '/assets/marcas/mini.png?v=31',
+  '/assets/marcas/mitsubishi.png?v=31',
+  '/assets/marcas/nissan.png?v=31',
+  '/assets/marcas/peugeot.png?v=31',
+  '/assets/marcas/porsche.png?v=31',
+  '/assets/marcas/ram.png?v=31',
+  '/assets/marcas/renault.png?v=31',
+  '/assets/marcas/subaru.png?v=31',
+  '/assets/marcas/suzuki.png?v=31',
+  '/assets/marcas/tesla.png?v=31',
+  '/assets/marcas/toyota.png?v=31',
+  '/assets/marcas/volkswagen.png?v=31',
+  '/assets/marcas/volvo.png?v=31',
+  '/assets/cars/argo.jpg?v=31',
+  '/assets/cars/bmw320.jpg?v=31',
+  '/assets/cars/civic.jpg?v=31',
+  '/assets/cars/compass.jpg?v=31',
+  '/assets/cars/corolla.jpg?v=31',
+  '/assets/cars/gol.jpg?v=31',
+  '/assets/cars/hb20.jpg?v=31',
+  '/assets/cars/hilux.jpg?v=31',
+  '/assets/cars/onix.jpg?v=31',
+  '/assets/cars/porsche911.jpg?v=31',
+  '/assets/cars/q5.jpg?v=31',
+  '/assets/cars/tcross.jpg?v=31',
+  '/assets/cars/uno.jpg?v=31',
+  '/icons/og-image.png?v=31'
 ];
 
 self.addEventListener('install', event => {
@@ -92,8 +106,12 @@ self.addEventListener('fetch', event => {
         .then(resposta => {
           if (resposta.ok) {
             const copia = resposta.clone();
-            caches.open(CACHE).then(cache => cache.put(
-              request.mode === 'navigate' ? '/index.html' : request, copia));
+            /* Só a raiz vira o shell offline: outra navegação
+               (ex.: CREDITOS.md) nunca sobrescreve o /index.html. */
+            const chaveCache = request.mode === 'navigate'
+              ? (url.pathname === '/' || url.pathname === '/index.html' ? '/index.html' : null)
+              : request;
+            if (chaveCache) caches.open(CACHE).then(cache => cache.put(chaveCache, copia));
           }
           return resposta;
         })
