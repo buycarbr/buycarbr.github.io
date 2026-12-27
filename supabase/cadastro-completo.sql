@@ -167,18 +167,18 @@ update public.veiculos v
        aceita_troca = coalesce(v.aceita_troca, d.aceita_troca)
   from (values
     ('00000000-0000-4000-8000-000000000001'::uuid, 'Branco',   'Hatchback', 2013, '3', true),   -- Uno Way
-    ('00000000-0000-4000-8000-000000000002'::uuid, 'Prata',    'Hatchback', 2017, '7', true),   -- Gol
-    ('00000000-0000-4000-8000-000000000003'::uuid, 'Preto',    'Hatchback', 2019, '2', true),   -- Onix
-    ('00000000-0000-4000-8000-000000000004'::uuid, 'Branco',   'Hatchback', 2020, '5', true),   -- HB20
-    ('00000000-0000-4000-8000-000000000005'::uuid, 'Vermelho', 'Hatchback', 2021, '8', true),   -- Argo
-    ('00000000-0000-4000-8000-000000000006'::uuid, 'Preto',    'Sedã',      2019, '4', false),  -- Civic
+    ('00000000-0000-4000-8000-000000000002'::uuid, 'Cinza',    'Hatchback', 2017, '7', true),   -- Gol
+    ('00000000-0000-4000-8000-000000000003'::uuid, 'Branco',    'Hatchback', 2019, '2', true),   -- Onix
+    ('00000000-0000-4000-8000-000000000004'::uuid, 'Preto',   'Hatchback', 2020, '5', true),   -- HB20
+    ('00000000-0000-4000-8000-000000000005'::uuid, 'Branco', 'Hatchback', 2021, '8', true),   -- Argo
+    ('00000000-0000-4000-8000-000000000006'::uuid, 'Branco',    'Sedã',      2019, '4', false),  -- Civic
     ('00000000-0000-4000-8000-000000000007'::uuid, 'Prata',    'Sedã',      2021, '6', false),  -- Corolla
     ('00000000-0000-4000-8000-000000000008'::uuid, 'Cinza',    'SUV',       2022, '1', true),   -- T-Cross
-    ('00000000-0000-4000-8000-000000000009'::uuid, 'Preto',    'SUV',       2021, '9', false),  -- Compass
-    ('00000000-0000-4000-8000-000000000010'::uuid, 'Branco',   'Picape',    2021, '0', false),  -- Hilux
-    ('00000000-0000-4000-8000-000000000011'::uuid, 'Azul',     'Sedã',      2022, '3', false),  -- BMW 320i
+    ('00000000-0000-4000-8000-000000000009'::uuid, 'Branco',    'SUV',       2021, '9', false),  -- Compass
+    ('00000000-0000-4000-8000-000000000010'::uuid, 'Cinza',   'Picape',    2021, '0', false),  -- Hilux
+    ('00000000-0000-4000-8000-000000000011'::uuid, 'Cinza',     'Sedã',      2022, '3', false),  -- BMW 320i
     ('00000000-0000-4000-8000-000000000012'::uuid, 'Cinza',    'SUV',       2022, '7', false),  -- Audi Q5
-    ('00000000-0000-4000-8000-000000000013'::uuid, 'Amarelo',  'Cupê',      2021, '1', false)   -- Porsche 911
+    ('00000000-0000-4000-8000-000000000013'::uuid, 'Branco',  'Cupê',      2021, '1', false)   -- Porsche 911
   ) as d(id, cor, carroceria, ano_modelo, final_placa, aceita_troca)
  where v.id = d.id;
 

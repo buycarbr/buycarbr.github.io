@@ -526,6 +526,7 @@ function htmlSimulador() {
     '<p class="sub">Arraste para selecionar quanto pretende investir no seu próximo veículo.</p>' +
     '<p class="valor-orcamento" id="valor-orcamento" aria-live="polite">' + brl(orcamento) + '</p>' +
     '<input type="range" id="slider-orcamento" min="10000" max="500000" step="1000" value="' + orcamento + '" aria-label="Orçamento em reais, de 10 mil a 500 mil">' +
+    '<p class="orcamento-contagem" id="orcamento-contagem" aria-live="polite"></p>' +
     '<div class="atalhos" role="group" aria-label="Atalhos de valor">' +
     [30000, 50000, 80000, 120000, 200000, 350000, 500000].map(v =>
       '<button type="button" data-atalho="' + v + '">até ' + brl(v) + '</button>').join('') +
@@ -545,6 +546,20 @@ function ligarSimulador(aoAplicar) {
     slider.style.setProperty('--fill', ((orcamento - 10000) / 490000 * 100) + '%');
     $('#valor-orcamento').textContent = brl(orcamento);
     $('#orc-numero').value = orcamento;
+    const contagem = $('#orcamento-contagem');
+    if (contagem) {
+      if (carregando) contagem.textContent = 'Carregando os carros disponíveis...';
+      else if (erroCarga || !veiculos.length) contagem.textContent = '';
+      else {
+        const dentro = veiculos.filter(c => Number(c.preco) <= orcamento).length;
+        const menor = Math.min(...veiculos.map(c => Number(c.preco)));
+        contagem.textContent = dentro
+          ? dentro + (dentro === 1 ? ' carro dentro' : ' carros dentro') +
+            ' do seu orçamento (até ' + brl(orcamento) + ').'
+          : 'Nenhum carro até ' + brl(orcamento) + ' por enquanto — as opções começam em ' +
+            brl(menor) + '. Arraste um pouco mais para ver.';
+      }
+    }
   };
   const aplicar = () => { orcamentoAplicado = orcamento; if (aoAplicar) aoAplicar(); };
   slider.addEventListener('input', () => { orcamento = +slider.value; mostrar(); if (aoAplicar) aplicar(); });
@@ -587,7 +602,7 @@ function telaInicio() {
       ' · a partir de ' + brl(menor) + '</span>';
     const destaques = veiculos.filter(c => c.destaque);
     const lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
-    vitrine = '<div class="grade">' + lista.map(c => cardCarro(c)).join('') + '</div>' +
+    vitrine = '<div class="grade grade-destaques">' + lista.map(c => cardCarro(c)).join('') + '</div>' +
       '<p style="margin-top:1.2rem"><a class="btn" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
       (ehAdmin() ? 'Gerenciar carros na Administração' : 'Ver todos os ' + veiculos.length +
       (veiculos.length === 1 ? ' carro' : ' carros')) + '</a></p>';
@@ -864,18 +879,18 @@ function telaDetalhe(id) {
     '<p class="preco">' + brl(c.preco) + '</p>' +
     (c.descricao ? '<p>' + esc(c.descricao) + '</p>' : '') +
     '<div class="specs">' +
-    (c.cidade ? '<div><span>Cidade</span>' + esc(c.cidade + (c.uf ? ' - ' + c.uf : '')) + '</div>' : '') +
-    '<div><span>Ano</span>' + esc(c.ano) + (c.ano_modelo ? '/' + esc(c.ano_modelo) : '') + '</div>' +
-    '<div><span>KM</span>' + Number(c.km || 0).toLocaleString('pt-BR') + '</div>' +
-    (c.cambio ? '<div><span>Câmbio</span>' + esc(c.cambio) + '</div>' : '') +
-    (c.carroceria ? '<div><span>Carroceria</span>' + esc(c.carroceria) + '</div>' : '') +
-    (c.combustivel ? '<div><span>Combustível</span>' + esc(combustivelCanonico(c.combustivel) === 'Flex' ? 'Gasolina e álcool' : combustivelCanonico(c.combustivel)) + '</div>' : '') +
-    (c.final_placa != null && c.final_placa !== '' ? '<div><span>Final de placa</span>' + esc(c.final_placa) + '</div>' : '') +
-    (c.cor ? '<div><span>Cor</span>' + esc(c.cor) + '</div>' : '') +
-    (c.aceita_troca != null ? '<div><span>Aceita troca</span>' + (c.aceita_troca ? 'Sim' : 'Não') + '</div>' : '') +
-    (c.versao ? '<div><span>Versão</span>' + esc(c.versao) + '</div>' : '') +
-    '<div><span>Vendedor</span><span id="vendedor-nome">' +
-    (c.vendedor_id ? 'Carregando...' : 'Equipe BUY CAR') + '</span></div>' +
+    (c.cidade ? '<div><span>Cidade</span>' + '<strong>' + esc(c.cidade + (c.uf ? ' - ' + c.uf : '')) + '</strong></div>' : '') +
+    '<div><span>Ano</span>' + '<strong>' + esc(c.ano) + (c.ano_modelo ? '/' + esc(c.ano_modelo) : '') + '</strong></div>' +
+    '<div><span>KM</span>' + '<strong>' + Number(c.km || 0).toLocaleString('pt-BR') + '</strong></div>' +
+    (c.cambio ? '<div><span>Câmbio</span>' + '<strong>' + esc(c.cambio) + '</strong></div>' : '') +
+    (c.carroceria ? '<div><span>Carroceria</span>' + '<strong>' + esc(c.carroceria) + '</strong></div>' : '') +
+    (c.combustivel ? '<div><span>Combustível</span>' + '<strong>' + esc(combustivelCanonico(c.combustivel) === 'Flex' ? 'Gasolina e álcool' : combustivelCanonico(c.combustivel)) + '</strong></div>' : '') +
+    (c.final_placa != null && c.final_placa !== '' ? '<div><span>Final de placa</span>' + '<strong>' + esc(c.final_placa) + '</strong></div>' : '') +
+    (c.cor ? '<div><span>Cor</span>' + '<strong>' + esc(c.cor) + '</strong></div>' : '') +
+    (c.aceita_troca != null ? '<div><span>Aceita troca</span>' + '<strong>' + (c.aceita_troca ? 'Sim' : 'Não') + '</strong></div>' : '') +
+    (c.versao ? '<div><span>Versão</span>' + '<strong>' + esc(c.versao) + '</strong></div>' : '') +
+    '<div><span>Vendedor</span><strong><span id="vendedor-nome">' +
+    (c.vendedor_id ? 'Carregando...' : 'Equipe BUY CAR') + '</span></strong></div>' +
     '</div>' +
     (equipamentos.length
       ? '<h2>Itens e equipamentos</h2><ul>' + equipamentos.map(i => '<li>' + esc(i) + '</li>').join('') + '</ul>'
