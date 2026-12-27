@@ -24,9 +24,13 @@ gratuitamente no GitHub Pages, com backend gratuito no Supabase:
   **Login**, com abas "Já tenho conta" e "Primeiro acesso"
 - Simulação de orçamento com seletor arrastável (R$ 10.000 a R$ 500.000),
   filtrando os carros automaticamente, com ou sem conta
-- Busca com painel de filtros ricos (marca com busca e contagens, ano em
+- Painel de filtros ricos visível na lateral esquerda da home e da
+  busca (mesmo painel e estado compartilhado; no mobile vira botão
+  "Filtros" recolhível): marca com logotipos, busca e contagens, ano em
   intervalo ou específico, usado/0 Km — 0 Km é até 100 km rodados —,
-  quilometragem mínima/máxima, câmbio e combustível com contagens) e
+  quilometragem mínima/máxima, câmbio e combustível com contagens.
+  Um caminho só para ver/filtrar carros: botão principal do hero e
+  menu "Encontrar meu carro" levam à listagem com filtros. Busca com
   ordenação; detalhe com galeria e grade de especificações (cidade, ano,
   KM, câmbio, carroceria, combustível, final de placa, cor, aceita
   troca), favoritos, vistos recentemente e estimativa de financiamento

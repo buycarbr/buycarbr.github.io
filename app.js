@@ -688,12 +688,23 @@ function telaInicio() {
     seloHero = '<span class="selo">' + veiculos.length +
       (veiculos.length === 1 ? ' carro disponível' : ' carros disponíveis') +
       ' · a partir de ' + brl(menor) + '</span>';
-    const destaques = veiculos.filter(c => c.destaque);
-    const lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
-    vitrine = '<div class="grade grade-destaques">' + lista.map(c => cardCarro(c)).join('') + '</div>' +
-      '<p style="margin-top:1.2rem"><a class="btn" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
-      (ehAdmin() ? 'Gerenciar carros na Administração' : 'Ver todos os ' + veiculos.length +
-      (veiculos.length === 1 ? ' carro' : ' carros')) + '</a></p>';
+    if (ehAdmin()) {
+      const destaques = veiculos.filter(c => c.destaque);
+      const lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
+      vitrine = '<div class="grade grade-destaques">' + lista.map(c => cardCarro(c)).join('') + '</div>' +
+        '<p style="margin-top:1.2rem"><a class="btn" href="#/admin?aba=carros">' +
+        'Gerenciar carros na Administração</a></p>';
+    } else {
+      /* Cliente (logado ou visitante): painel de filtros visível na
+         lateral esquerda, ao lado da grade — o mesmo painel e o mesmo
+         estado da busca, para filtrar sem sair da home. */
+      vitrine = '<div class="busca-layout home-layout">' + htmlPainelFiltros() +
+        '<div class="busca-resultados"><div id="orcamento-aplicado"></div>' +
+        '<p class="sub" id="resultado-info" aria-live="polite"></p>' +
+        '<div class="grade" id="resultados-home"></div>' +
+        '<p id="home-ver-todos" style="margin-top:1.2rem"><a class="btn" href="#/buscar">Ver todos os ' +
+        veiculos.length + (veiculos.length === 1 ? ' carro' : ' carros') + '</a></p></div></div>';
+    }
   }
   const admin = ehAdmin();
   app.innerHTML =
@@ -702,23 +713,65 @@ function telaInicio() {
     '<p>' + (admin
       ? 'Você está na conta de administrador. Acompanhe a vitrine e gerencie usuários e anúncios na Administração.'
       : 'Seu próximo carro está mais perto do que você imagina. Escolha seu orçamento e descubra as melhores opções.') + '</p>' +
-    '<div class="acoes"><a class="btn btn-roxo btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
+    /* Um caminho só para o cliente: o botão principal leva à
+       listagem com o painel de filtros lateral visível (o mesmo
+       destino do menu "Encontrar meu carro"). Nada de duas abas
+       concorrentes escondendo os filtros. */
+    '<div class="acoes">' +
     (admin
-      ? '<a class="btn btn-grande" href="#/admin">Administração</a>'
-      : '<a class="btn btn-grande" href="#/buscar">Encontrar meu carro</a>') +
+      ? '<a class="btn btn-roxo btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
+        '<a class="btn btn-grande" href="#/admin">Administração</a>'
+      : '<a class="btn btn-roxo btn-grande" href="#/buscar">Encontrar meu carro</a>') +
     '</div></section>' +
     (!admin ? htmlSimulador() : '') +
     '<section class="secao" id="vitrine"><h2>Carros disponíveis para compra</h2>' +
     '<p class="sub">' + (admin
       ? 'Vitrine como o cliente vê. Para adicionar, editar ou remover anúncios, use a Administração.'
-      : 'Confira as opções em destaque e fale direto com o vendedor.') + '</p>' + vitrine + '</section>' +
+      : 'Use os filtros ao lado para refinar por marca, ano, quilometragem e mais — e fale direto com o vendedor.') + '</p>' + vitrine + '</section>' +
     (admin ? '' :
     '<section class="secao"><h2>Como funciona</h2><div class="passos">' +
     '<div class="passo"><p class="num">1</p><h3>Defina seu orçamento</h3><p>Arraste o seletor até quanto pretende investir, sem precisar de conta.</p></div>' +
     '<div class="passo"><p class="num">2</p><h3>Compare as opções</h3><p>Veja os carros dentro do orçamento, filtre e ordene do seu jeito.</p></div>' +
     '<div class="passo"><p class="num">3</p><h3>Fale com o vendedor</h3><p>Ao mostrar interesse, faça um cadastro rápido e autorize o vendedor a entrar em contato.</p></div>' +
     '</div></section>');
-  ligarSimulador(null); ligarFavoritos(app); ligarTentarDeNovo();
+  const aplicarHome = () => {
+    const grade = $('#resultados-home'); if (!grade) return;
+    const chip = $('#orcamento-aplicado');
+    if (chip) {
+      chip.innerHTML = orcamentoAplicado != null
+        ? '<p class="orcamento-aplicado">Orçamento aplicado: <strong>até ' + brl(orcamentoAplicado) + '</strong> ' +
+          '<button class="btn btn-fantasma" type="button" id="limpar-orcamento">Limpar orçamento</button></p>'
+        : '';
+      const limpar = $('#limpar-orcamento');
+      if (limpar) limpar.addEventListener('click', () => { orcamentoAplicado = null; aplicarHome(); });
+    }
+    const filtrando = filtrosAtivos() || orcamentoAplicado != null;
+    let lista;
+    if (filtrando) {
+      lista = ordenarVeiculos(filtrarVeiculos());
+    } else {
+      const destaques = veiculos.filter(c => c.destaque);
+      lista = (destaques.length ? destaques : [...veiculos].sort((a, b) => a.preco - b.preco)).slice(0, 6);
+    }
+    const info = $('#resultado-info');
+    if (info) info.textContent = filtrando
+      ? (lista.length
+        ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
+        : 'Nenhum carro encontrado com esses filtros. Tente ampliar o orçamento ou limpar os filtros.')
+      : '';
+    grade.innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
+    const verTodos = $('#home-ver-todos');
+    if (verTodos) verTodos.hidden = filtrando;
+    ligarFavoritos(grade);
+  };
+  if (!admin && veiculos.length && !carregando && !erroCarga) {
+    ligarPainelFiltros(aplicarHome);
+    ligarSimulador(aplicarHome);
+    aplicarHome();
+  } else {
+    ligarSimulador(null);
+  }
+  ligarFavoritos(app); ligarTentarDeNovo();
 }
 
 /* Filtros da busca (mantidos ao sair e voltar para a tela).
@@ -765,19 +818,42 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=25" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=26" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
-function telaBuscar(params) {
-  const orcParam = params.get('orcamento');
-  if (orcParam) {
-    orcamento = Math.min(500000, Math.max(10000, +orcParam || 10000));
-    orcamentoAplicado = orcamento;
-  }
-  /* Sem parâmetro, mantém o orçamento já aplicado no seletor (o chip
-     "Limpar orçamento" continua visível para desfazer). */
-  const marcaParam = params.get('marca');
-  if (marcaParam) filtrosBusca.marcas = new Set([marcaParam]);
+/* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
+function filtrosAtivos() {
+  const f = filtrosBusca;
+  return Boolean(f.marcas.size || f.anosEspecificos.size || f.condicao.size ||
+    f.cambios.size || f.combustiveis.size ||
+    f.anoMin !== '' || f.anoMax !== '' || f.kmMin !== '' || f.kmMax !== '');
+}
+function filtrarVeiculos() {
+  const f = filtrosBusca;
+  return veiculos.filter(c => {
+    if (f.marcas.size && !f.marcas.has(c.marca)) return false;
+    if (f.anoMin && c.ano < +f.anoMin) return false;
+    if (f.anoMax && c.ano > +f.anoMax) return false;
+    if (f.anosEspecificos.size && !f.anosEspecificos.has(String(c.ano))) return false;
+    if (f.condicao.size && !f.condicao.has(ehZeroKm(c) ? 'zero' : 'usado')) return false;
+    if (f.kmMin !== '' && Number(c.km) < +f.kmMin) return false;
+    if (f.kmMax !== '' && Number(c.km) > +f.kmMax) return false;
+    if (f.cambios.size && !f.cambios.has(cambioGrupo(c))) return false;
+    if (f.combustiveis.size && !f.combustiveis.has(combustivelCanonico(c.combustivel))) return false;
+    if (orcamentoAplicado != null && Number(c.preco) > orcamentoAplicado) return false;
+    return true;
+  });
+}
+function ordenarVeiculos(lista) {
+  const f = filtrosBusca;
+  return lista.sort((a, b) => f.ordem === 'preco-asc' ? a.preco - b.preco
+    : f.ordem === 'preco-desc' ? b.preco - a.preco
+    : f.ordem === 'ano-desc' ? b.ano - a.ano : a.km - b.km);
+}
+/* Painel de filtros compartilhado entre a home e a busca: mesmo
+   visual, mesmo estado (filtrosBusca). No desktop fica visível na
+   lateral esquerda; no mobile/tablet vira botão "Filtros" recolhível. */
+function htmlPainelFiltros() {
   const contar = fn => veiculos.filter(fn).length;
   const marcas = [...new Set(veiculos.map(c => c.marca).filter(Boolean))]
     .sort((a, b) => a.localeCompare(b, 'pt-BR'));
@@ -787,10 +863,7 @@ function telaBuscar(params) {
     '" value="' + esc(valor) + '"' + (filtrosBusca[grupo].has(valor) ? ' checked' : '') +
     '><span>' + esc(rotulo) + '</span><span class="filtro-contagem">(' +
     Number(total).toLocaleString('pt-BR') + ')</span></label>';
-  app.innerHTML =
-    '<h1>Encontrar meu carro</h1>' + htmlSimulador() +
-    '<div class="busca-layout">' +
-    '<button class="btn btn-roxo btn-filtros-mobile" type="button" id="btn-filtros-mobile" aria-expanded="false">Filtros</button>' +
+  return '<button class="btn btn-roxo btn-filtros-mobile" type="button" id="btn-filtros-mobile" aria-expanded="false">Filtros</button>' +
     '<aside class="filtros-painel" id="filtros-painel" aria-label="Filtros de busca">' +
     '<div class="filtros-topo"><h2>Filtros</h2>' +
     '<button class="btn btn-fantasma" type="button" id="limpar-filtros">Limpar filtros</button></div>' +
@@ -833,56 +906,9 @@ function telaBuscar(params) {
     COMBUSTIVEIS.map(comb =>
       checkboxFiltro('combustiveis', comb, comb, contar(c => combustivelCanonico(c.combustivel) === comb))
     ).join('') + '</section>' +
-    '</aside>' +
-    '<div class="busca-resultados"><div id="orcamento-aplicado"></div>' +
-    '<div class="resultados-topo"><p class="sub" id="resultado-info" aria-live="polite"></p>' +
-    '<div class="campo campo-ordem"><label for="f-ordem">Ordenar por</label><select id="f-ordem">' +
-    [['preco-asc', 'Menor preço'], ['preco-desc', 'Maior preço'],
-     ['ano-desc', 'Ano mais recente'], ['km-asc', 'Menor quilometragem']]
-      .map(([v, r]) => '<option value="' + v + '"' +
-        (filtrosBusca.ordem === v ? ' selected' : '') + '>' + r + '</option>').join('') +
-    '</select></div></div>' +
-    '<div class="grade" id="resultados"></div></div></div>';
-  const aplicar = () => {
-    const chip = $('#orcamento-aplicado');
-    if (chip) {
-      chip.innerHTML = orcamentoAplicado != null
-        ? '<p class="orcamento-aplicado">Orçamento aplicado: <strong>até ' + brl(orcamentoAplicado) + '</strong> ' +
-          '<button class="btn btn-fantasma" type="button" id="limpar-orcamento">Limpar orçamento</button></p>'
-        : '';
-      const limpar = $('#limpar-orcamento');
-      if (limpar) limpar.addEventListener('click', () => {
-        orcamentoAplicado = null;
-        if (location.hash.includes('orcamento=')) history.replaceState(null, '', '#/buscar');
-        aplicar();
-      });
-    }
-    if (carregando) { $('#resultados').innerHTML = htmlCarregando('Carregando carros...'); return; }
-    if (erroCarga) { $('#resultados').innerHTML = htmlErroCarga(); ligarTentarDeNovo(); return; }
-    const f = filtrosBusca;
-    let lista = veiculos.filter(c => {
-      if (f.marcas.size && !f.marcas.has(c.marca)) return false;
-      if (f.anoMin && c.ano < +f.anoMin) return false;
-      if (f.anoMax && c.ano > +f.anoMax) return false;
-      if (f.anosEspecificos.size && !f.anosEspecificos.has(String(c.ano))) return false;
-      if (f.condicao.size && !f.condicao.has(ehZeroKm(c) ? 'zero' : 'usado')) return false;
-      if (f.kmMin !== '' && Number(c.km) < +f.kmMin) return false;
-      if (f.kmMax !== '' && Number(c.km) > +f.kmMax) return false;
-      if (f.cambios.size && !f.cambios.has(cambioGrupo(c))) return false;
-      if (f.combustiveis.size && !f.combustiveis.has(combustivelCanonico(c.combustivel))) return false;
-      if (orcamentoAplicado != null && Number(c.preco) > orcamentoAplicado) return false;
-      return true;
-    });
-    lista.sort((a, b) => f.ordem === 'preco-asc' ? a.preco - b.preco
-      : f.ordem === 'preco-desc' ? b.preco - a.preco
-      : f.ordem === 'ano-desc' ? b.ano - a.ano : a.km - b.km);
-    $('#resultado-info').textContent = lista.length
-      ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
-      : 'Nenhum carro encontrado com esses filtros. Tente ampliar o orçamento ou limpar os filtros.';
-    $('#resultados').innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
-    ligarFavoritos($('#resultados'));
-  };
-  ligarSimulador(aplicar);
+    '</aside>';
+}
+function ligarPainelFiltros(aplicar) {
   app.querySelectorAll('[data-marca]').forEach(b => b.addEventListener('click', () => {
     const marca = b.dataset.marca;
     if (filtrosBusca.marcas.has(marca)) filtrosBusca.marcas.delete(marca);
@@ -917,8 +943,21 @@ function telaBuscar(params) {
   };
   ligarNumero('f-ano-min', 'anoMin'); ligarNumero('f-ano-max', 'anoMax');
   ligarNumero('f-km-min', 'kmMin'); ligarNumero('f-km-max', 'kmMax');
-  $('#f-ordem').addEventListener('change', e => { filtrosBusca.ordem = e.target.value; aplicar(); });
-  $('#limpar-filtros').addEventListener('click', () => { limparFiltrosBusca(); telaBuscar(new URLSearchParams()); });
+  const limpar = $('#limpar-filtros');
+  if (limpar) limpar.addEventListener('click', () => {
+    limparFiltrosBusca();
+    /* Limpa no lugar, sem recarregar a tela: mantém rolagem e o
+       painel aberto no mobile. */
+    app.querySelectorAll('[data-marca].selecionada, [data-ano].selecionada').forEach(b => {
+      b.classList.remove('selecionada'); b.setAttribute('aria-pressed', 'false');
+    });
+    app.querySelectorAll('[data-filtro-grupo]:checked').forEach(el => { el.checked = false; });
+    ['f-ano-min', 'f-ano-max', 'f-km-min', 'f-km-max', 'f-busca-marca'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+    app.querySelectorAll('[data-marca]').forEach(b => { b.hidden = false; });
+    aplicar();
+  });
   const btnMobile = $('#btn-filtros-mobile');
   if (btnMobile) btnMobile.addEventListener('click', () => {
     const painel = $('#filtros-painel');
@@ -927,6 +966,55 @@ function telaBuscar(params) {
     btnMobile.setAttribute('aria-expanded', String(abrir));
     btnMobile.textContent = abrir ? 'Ocultar filtros' : 'Filtros';
   });
+}
+function telaBuscar(params) {
+  const orcParam = params.get('orcamento');
+  if (orcParam) {
+    orcamento = Math.min(500000, Math.max(10000, +orcParam || 10000));
+    orcamentoAplicado = orcamento;
+  }
+  /* Sem parâmetro, mantém o orçamento já aplicado no seletor (o chip
+     "Limpar orçamento" continua visível para desfazer). */
+  const marcaParam = params.get('marca');
+  if (marcaParam) filtrosBusca.marcas = new Set([marcaParam]);
+  app.innerHTML =
+    '<h1>Encontrar meu carro</h1>' + htmlSimulador() +
+    '<div class="busca-layout">' + htmlPainelFiltros() +
+    '<div class="busca-resultados"><div id="orcamento-aplicado"></div>' +
+    '<div class="resultados-topo"><p class="sub" id="resultado-info" aria-live="polite"></p>' +
+    '<div class="campo campo-ordem"><label for="f-ordem">Ordenar por</label><select id="f-ordem">' +
+    [['preco-asc', 'Menor preço'], ['preco-desc', 'Maior preço'],
+     ['ano-desc', 'Ano mais recente'], ['km-asc', 'Menor quilometragem']]
+      .map(([v, r]) => '<option value="' + v + '"' +
+        (filtrosBusca.ordem === v ? ' selected' : '') + '>' + r + '</option>').join('') +
+    '</select></div></div>' +
+    '<div class="grade" id="resultados"></div></div></div>';
+  const aplicar = () => {
+    const chip = $('#orcamento-aplicado');
+    if (chip) {
+      chip.innerHTML = orcamentoAplicado != null
+        ? '<p class="orcamento-aplicado">Orçamento aplicado: <strong>até ' + brl(orcamentoAplicado) + '</strong> ' +
+          '<button class="btn btn-fantasma" type="button" id="limpar-orcamento">Limpar orçamento</button></p>'
+        : '';
+      const limpar = $('#limpar-orcamento');
+      if (limpar) limpar.addEventListener('click', () => {
+        orcamentoAplicado = null;
+        if (location.hash.includes('orcamento=')) history.replaceState(null, '', '#/buscar');
+        aplicar();
+      });
+    }
+    if (carregando) { $('#resultados').innerHTML = htmlCarregando('Carregando carros...'); return; }
+    if (erroCarga) { $('#resultados').innerHTML = htmlErroCarga(); ligarTentarDeNovo(); return; }
+    const lista = ordenarVeiculos(filtrarVeiculos());
+    $('#resultado-info').textContent = lista.length
+      ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
+      : 'Nenhum carro encontrado com esses filtros. Tente ampliar o orçamento ou limpar os filtros.';
+    $('#resultados').innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
+    ligarFavoritos($('#resultados'));
+  };
+  ligarSimulador(aplicar);
+  ligarPainelFiltros(aplicar);
+  $('#f-ordem').addEventListener('change', e => { filtrosBusca.ordem = e.target.value; aplicar(); });
   aplicar();
 }
 
