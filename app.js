@@ -666,11 +666,13 @@ function cardCarro(c, orcamento) {
 }
 
 /* ---------- simulador de orçamento (sem login também) ----------
-   Estado inicial NEUTRO: nenhum preço estabelecido (orcamento = null).
-   Só depois que o cliente arrasta o deslize, toca num atalho ou usa
-   "+ R$ 5 mil" é que o valor passa a existir e os carros aparecem —
-   nunca um carro acima do valor definido. "Reiniciar" (e "Limpar
-   orçamento") volta para esse estado neutro. */
+   Estado inicial SEM PREÇO: nenhum valor estabelecido
+   (orcamento = null), slider no início com "Arraste para definir" e
+   a grade mostrando TODOS os carros disponíveis (respeitando os
+   filtros laterais). Ao arrastar o deslize, tocar num atalho ou usar
+   "+ R$ 5 mil", o valor passa a existir e filtra na hora — nunca um
+   carro acima do valor definido. "Reiniciar" (e "Limpar orçamento")
+   volta ao sem-preço, mostrando todos os carros de novo. */
 let orcamento = null;
 let orcamentoAplicado = null; // filtra automaticamente ao definir o valor
 function htmlSimulador() {
@@ -691,18 +693,6 @@ function htmlSimulador() {
     '<button class="btn" type="button" id="orc-mais" aria-label="Aumentar 5 mil reais">+ R$ 5 mil</button>' +
     '<button class="btn btn-fantasma" type="button" id="orc-reset">Reiniciar</button></div>' +
     '</section>';
-}
-/* Convite exibido na área de carros enquanto nenhum preço foi
-   estabelecido: nenhum carro listado ainda, só o caminho para ver. */
-function htmlConviteOrcamento() {
-  const menor = veiculos.length ? Math.min(...veiculos.map(c => Number(c.preco))) : null;
-  return '<div class="estado convite-orcamento">' +
-    '<img src="icons/logo.svg?v=38" alt="" width="72" height="72">' +
-    '<h3>Defina o valor máximo para ver os carros</h3>' +
-    '<p>Arraste o deslize acima (ou toque num atalho de valor) e mostramos ' +
-    'na hora só os carros dentro do seu orçamento.</p>' +
-    (menor != null ? '<p class="convite-dica">As opções começam em <strong>' + brl(menor) + '</strong>.</p>' : '') +
-    '</div>';
 }
 function htmlSemCarrosNoOrcamento() {
   const menor = veiculos.length ? Math.min(...veiculos.map(c => Number(c.preco))) : null;
@@ -836,24 +826,22 @@ function telaInicio() {
       });
     }
     const info = $('#resultado-info');
-    /* Sem preço estabelecido: nenhum carro listado, só o convite. */
-    if (orcamentoAplicado == null) {
-      if (info) info.textContent = '';
-      grade.innerHTML = htmlConviteOrcamento();
-      return;
-    }
+    /* Sem preço estabelecido: todos os carros disponíveis (só os
+       filtros laterais valem); com preço, filtra pelo orçamento. */
     const lista = ordenarVeiculos(filtrarVeiculos());
     if (info) info.textContent = lista.length
       ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
       : '';
     if (lista.length) {
       grade.innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
-    } else if (!veiculos.some(c => Number(c.preco) <= orcamentoAplicado)) {
+    } else if (orcamentoAplicado != null &&
+        !veiculos.some(c => Number(c.preco) <= orcamentoAplicado)) {
       grade.innerHTML = htmlSemCarrosNoOrcamento();
     } else {
       grade.innerHTML = '<div class="estado convite-orcamento">' +
         '<h3>Nenhum carro encontrado com esses filtros</h3>' +
-        '<p>Tente ampliar o orçamento ou limpar os filtros.</p></div>';
+        '<p>Tente ' + (orcamentoAplicado != null ? 'ampliar o orçamento ou ' : '') +
+        'limpar os filtros.</p></div>';
     }
     ligarFavoritos(grade);
   };
@@ -911,7 +899,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=38" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=39" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1098,24 +1086,22 @@ function telaBuscar(params) {
     }
     if (carregando) { $('#resultados').innerHTML = htmlCarregando('Carregando carros...'); return; }
     if (erroCarga) { $('#resultados').innerHTML = htmlErroCarga(); ligarTentarDeNovo(); return; }
-    /* Sem preço estabelecido: nenhum carro listado, só o convite. */
-    if (orcamentoAplicado == null) {
-      $('#resultado-info').textContent = '';
-      $('#resultados').innerHTML = htmlConviteOrcamento();
-      return;
-    }
+    /* Sem preço estabelecido: todos os carros disponíveis (só os
+       filtros laterais valem); com preço, filtra pelo orçamento. */
     const lista = ordenarVeiculos(filtrarVeiculos());
     $('#resultado-info').textContent = lista.length
       ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
       : '';
     if (lista.length) {
       $('#resultados').innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
-    } else if (!veiculos.some(c => Number(c.preco) <= orcamentoAplicado)) {
+    } else if (orcamentoAplicado != null &&
+        !veiculos.some(c => Number(c.preco) <= orcamentoAplicado)) {
       $('#resultados').innerHTML = htmlSemCarrosNoOrcamento();
     } else {
       $('#resultados').innerHTML = '<div class="estado convite-orcamento">' +
         '<h3>Nenhum carro encontrado com esses filtros</h3>' +
-        '<p>Tente ampliar o orçamento ou limpar os filtros.</p></div>';
+        '<p>Tente ' + (orcamentoAplicado != null ? 'ampliar o orçamento ou ' : '') +
+        'limpar os filtros.</p></div>';
     }
     ligarFavoritos($('#resultados'));
   };
