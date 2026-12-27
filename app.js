@@ -338,11 +338,12 @@ function ligarCamposCadastro(p) {
   if (celular) celular.addEventListener('input', e => { e.target.value = mascaraTelefone(e.target.value); });
   const cep = document.getElementById(p + '-cep');
   if (cep) {
-    /* Após o ViaCEP preencher, rua, bairro e UF ficam bloqueados
-       (vieram do CEP, não se edita na mão). Cidade continua editável.
-       Apagar/alterar o CEP, CEP não encontrado ou falha na busca
-       destravam para preenchimento manual. */
-    const camposDoCep = ['logradouro', 'bairro', 'uf'];
+    /* Após o ViaCEP preencher, rua, bairro, cidade e UF ficam
+       bloqueados de verdade (readonly/disabled, não só visual):
+       vieram do CEP, não se edita na mão. Apagar/alterar o CEP,
+       CEP não encontrado ou falha na busca destravam para
+       preenchimento manual. */
+    const camposDoCep = ['logradouro', 'bairro', 'cidade', 'uf'];
     const travarCampo = el => {
       if (!el || !el.value) return; // campo vazio (CEP genérico) segue editável
       if (el.tagName === 'SELECT') el.disabled = true; else el.readOnly = true;
@@ -366,10 +367,14 @@ function ligarCamposCadastro(p) {
       ultimoCepBuscado = cep.value.replace(/\D/g, '');
       travarCampos();
       const notaInicial = document.getElementById(p + '-cep-nota');
-      if (notaInicial && document.getElementById(p + '-logradouro').readOnly)
-        notaInicial.textContent = 'Endereço pelo CEP: rua, bairro e UF bloqueados. Para corrigir, altere o CEP.';
+      const algumTravado = camposDoCep.some(chave => {
+        const el = document.getElementById(p + '-' + chave);
+        return el && (el.readOnly || el.disabled);
+      });
+      if (notaInicial && algumTravado)
+        notaInicial.textContent = 'Endereço pelo CEP: rua, bairro, cidade e UF bloqueados. Para corrigir, altere o CEP.';
     }
-    cep.addEventListener('input', async e => {
+    const aoDigitarCep = async e => {
       e.target.value = mascaraCep(e.target.value);
       const digitos = e.target.value.replace(/\D/g, '');
       const nota = document.getElementById(p + '-cep-nota');
@@ -402,15 +407,19 @@ function ligarCamposCadastro(p) {
         preencher('uf', dados.uf);
         travarCampos();
         if (nota) nota.textContent = dados.logradouro
-          ? 'Endereço preenchido pelo CEP. Rua, bairro e UF ficam bloqueados — para corrigir, altere o CEP. Confira e informe o número.'
-          : 'CEP localizado. Complete rua e bairro manualmente e informe o número.';
+          ? 'Endereço preenchido pelo CEP. Rua, bairro, cidade e UF ficam bloqueados — para corrigir, altere o CEP. Confira e informe o número.'
+          : 'CEP localizado: cidade e UF bloqueadas. Complete rua e bairro manualmente e informe o número.';
         const numero = document.getElementById(p + '-numero');
         if (numero && !numero.value) numero.focus();
       } catch (erroCep) {
         destravarCampos();
         if (nota) nota.textContent = 'Não conseguimos buscar o CEP agora. Preencha o endereço manualmente.';
       }
-    });
+    };
+    cep.addEventListener('input', aoDigitarCep);
+    /* Preenchimento automático do navegador pode trocar o CEP sem
+       disparar "input": o "change" garante a busca e a trava. */
+    cep.addEventListener('change', aoDigitarCep);
   }
 }
 /* Lê e valida os campos; devolve { dados, cpfDigitos, email } ou { erro }. */
@@ -720,7 +729,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=23" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=24" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 function telaBuscar(params) {
@@ -2942,9 +2951,32 @@ async function iniciar() {
 }
 iniciar();
 
-/* ---------- service worker ---------- */
+/* ---------- service worker ----------
+   Atualização sem ficar preso em versão velha: o navegador busca o
+   sw.js sempre da rede (updateViaCache 'none'), checamos atualização
+   ao abrir e ao voltar para a aba, e quando um SW novo assume o
+   controle recarregamos uma única vez (com trava anti-loop de 60s;
+   na primeira instalação não recarrega). */
 if ('serviceWorker' in navigator) {
+  const tinhaControlador = Boolean(navigator.serviceWorker.controller);
+  let recarregando = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!tinhaControlador || recarregando) return;
+    const agora = Date.now();
+    const ultimo = Number(sessionStorage.getItem('buycar-sw-reload') || 0);
+    if (agora - ultimo < 60000) return;
+    sessionStorage.setItem('buycar-sw-reload', String(agora));
+    recarregando = true;
+    location.reload();
+  });
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('sw.js').catch(() => { /* offline indisponível neste navegador */ });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+      .then(registro => {
+        registro.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') registro.update().catch(() => {});
+        });
+      })
+      .catch(() => { /* offline indisponível neste navegador */ });
   });
 }
