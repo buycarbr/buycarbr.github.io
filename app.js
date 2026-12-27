@@ -676,7 +676,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=18" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=19" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 function telaBuscar(params) {

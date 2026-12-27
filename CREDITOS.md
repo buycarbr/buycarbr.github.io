@@ -46,7 +46,7 @@ para a web, sem redesenhar o logotipo. As marcas pertencem aos seus donos.
 | `assets/marcas/hyundai.png` | Hyundai | Hyundai Motor Company | Domínio público | https://commons.wikimedia.org/wiki/File:Hyundai_Motor_Company_logo.svg |
 | `assets/marcas/jeep.png` | Jeep | AxG | Domínio público | https://commons.wikimedia.org/wiki/File:Jeep_logo.svg |
 | `assets/marcas/mitsubishi.png` | Mitsubishi | Mitsubishi | Domínio público | https://commons.wikimedia.org/wiki/File:Mitsubishi_logo.svg |
-| `assets/marcas/porsche.png` | Porsche | Autor desconhecido | Domínio público | https://commons.wikimedia.org/wiki/File:Porsche_Schriftzug.svg |
+| `assets/marcas/porsche.png` | Porsche | Lx 121 | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) | https://commons.wikimedia.org/wiki/File:Porsche924PorscheSchild.JPG |
 | `assets/marcas/toyota.png` | Toyota | Toyota Motor Corporation | Domínio público | https://commons.wikimedia.org/wiki/File:Toyota_Logo.svg |
 | `assets/marcas/volkswagen.png` | Volkswagen | Volkswagen | Domínio público | https://commons.wikimedia.org/wiki/File:Volkswagen_logo_2019.svg |
 | `assets/marcas/renault.png` | Renault | Renault / Reproduction : Kilyann Le Hen | Domínio público | https://commons.wikimedia.org/wiki/File:Renault_2021_Text.svg |
@@ -71,5 +71,5 @@ para a web, sem redesenhar o logotipo. As marcas pertencem aos seus donos.
 
 Observações:
 
-- `alfa-romeo.png` e `land-rover.png`: recorte do emblema a partir de foto do Commons (licença na tabela).
+- `alfa-romeo.png`, `land-rover.png` e `porsche.png`: recorte do emblema a partir de foto do Commons (licença na tabela).
 - Marcas sem arquivo livre confiável no Commons (ex.: Jaguar e Scania) continuam com o círculo de iniciais no filtro.
