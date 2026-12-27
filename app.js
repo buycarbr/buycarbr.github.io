@@ -671,7 +671,6 @@ let orcamentoAplicado = null; // filtra automaticamente ao mexer no seletor / co
 function htmlSimulador() {
   return '<section class="simulador" aria-labelledby="sim-titulo">' +
     '<h2 id="sim-titulo">Qual é o seu orçamento para o próximo carro?</h2>' +
-    '<p class="sub">Arraste para selecionar quanto pretende investir no seu próximo veículo.</p>' +
     '<p class="valor-orcamento" id="valor-orcamento" aria-live="polite">' + brl(orcamento) + '</p>' +
     '<input type="range" id="slider-orcamento" min="10000" max="500000" step="1000" value="' + orcamento + '" aria-label="Orçamento em reais, de 10 mil a 500 mil">' +
     '<p class="orcamento-contagem" id="orcamento-contagem" aria-live="polite"></p>' +
@@ -762,9 +761,6 @@ function telaInicio() {
   app.innerHTML =
     '<section class="hero' + (admin ? '' : ' hero-sem-acoes') + '">' + seloHero +
     '<h1>Encontre o carro ideal para você.</h1>' +
-    '<p>' + (admin
-      ? 'Você está na conta de administrador. Acompanhe a vitrine e gerencie usuários e anúncios na Administração.'
-      : 'Seu próximo carro está mais perto do que você imagina. Escolha seu orçamento e descubra as melhores opções.') + '</p>' +
     /* Sem botão no hero do cliente (pedido do João): a listagem com
        filtros laterais já está na própria home, logo abaixo do
        simulador; o menu "Encontrar meu carro" segue como navegação. */
@@ -776,15 +772,7 @@ function telaInicio() {
     '</section>' +
     (!admin ? htmlSimulador() : '') +
     '<section class="secao" id="vitrine"><h2>Carros disponíveis para compra</h2>' +
-    '<p class="sub">' + (admin
-      ? 'Vitrine como o cliente vê. Para adicionar, editar ou remover anúncios, use a Administração.'
-      : 'Use os filtros para refinar por marca, ano, quilometragem e mais — e fale direto com o vendedor.') + '</p>' + vitrine + '</section>' +
-    (admin ? '' :
-    '<section class="secao"><h2>Como funciona</h2><div class="passos">' +
-    '<div class="passo"><p class="num">1</p><h3>Defina seu orçamento</h3><p>Arraste o seletor até quanto pretende investir, sem precisar de conta.</p></div>' +
-    '<div class="passo"><p class="num">2</p><h3>Compare as opções</h3><p>Veja os carros dentro do orçamento, filtre e ordene do seu jeito.</p></div>' +
-    '<div class="passo"><p class="num">3</p><h3>Fale com o vendedor</h3><p>Toque em Conversar no anúncio ou mostre interesse com um cadastro rápido e autorize o contato.</p></div>' +
-    '</div></section>');
+    vitrine + '</section>';
   const aplicarHome = () => {
     const grade = $('#resultados-home'); if (!grade) return;
     const chip = $('#orcamento-aplicado');
@@ -869,7 +857,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=34" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=35" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -3144,7 +3132,7 @@ const jaInstalado = () =>
   window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 function atualizarBotoesInstalar() {
   const mostrar = !jaInstalado();
-  ['btn-instalar-topo', 'btn-instalar-rodape'].forEach(id => {
+  ['btn-instalar-topo'].forEach(id => {
     const b = document.getElementById(id); if (b) b.hidden = !mostrar;
   });
   const banner = $('#install-banner');
@@ -3171,7 +3159,7 @@ async function instalar() {
     : '<p>No Android, abra o menu <strong>⋮</strong> do Chrome e toque em <strong>Instalar app</strong> ou <strong>Adicionar à tela inicial</strong>.</p>' +
       '<p>No computador, use o ícone de instalação na barra de endereço do navegador.</p>');
 }
-['btn-instalar-topo', 'btn-instalar-rodape', 'install-banner-btn'].forEach(id => {
+['btn-instalar-topo', 'install-banner-btn'].forEach(id => {
   const b = document.getElementById(id); if (b) b.addEventListener('click', instalar);
 });
 $('#menu-sair').addEventListener('click', sair);
