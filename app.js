@@ -620,10 +620,9 @@ function htmlSimulador() {
       '<button type="button" data-atalho="' + v + '">até ' + brl(v) + '</button>').join('') +
     '</div><div class="ajuste-fino">' +
     '<button class="btn" type="button" id="orc-menos" aria-label="Diminuir 5 mil reais">− R$ 5 mil</button>' +
-    '<input type="number" id="orc-numero" min="10000" max="500000" step="1000" value="' + orcamento + '" aria-label="Valor exato do orçamento em reais">' +
     '<button class="btn" type="button" id="orc-mais" aria-label="Aumentar 5 mil reais">+ R$ 5 mil</button>' +
     '<button class="btn btn-fantasma" type="button" id="orc-reset">Reiniciar</button></div>' +
-    '<p style="text-align:center"><button class="btn btn-roxo btn-grande" type="button" id="btn-encontrar">Encontrar meu carro</button></p>' +
+    '<p style="text-align:center"><button class="btn btn-roxo btn-grande" type="button" id="btn-encontrar">Ver carros nesse orçamento</button></p>' +
     '</section>';
 }
 function ligarSimulador(aoAplicar) {
@@ -633,7 +632,6 @@ function ligarSimulador(aoAplicar) {
     slider.value = orcamento;
     slider.style.setProperty('--fill', ((orcamento - 10000) / 490000 * 100) + '%');
     $('#valor-orcamento').textContent = brl(orcamento);
-    $('#orc-numero').value = orcamento;
     const contagem = $('#orcamento-contagem');
     if (contagem) {
       if (carregando) contagem.textContent = 'Carregando os carros disponíveis...';
@@ -659,7 +657,6 @@ function ligarSimulador(aoAplicar) {
     orcamento = 10000; mostrar();
     if (aoAplicar) { orcamentoAplicado = null; aoAplicar(); }
   });
-  $('#orc-numero').addEventListener('change', e => { orcamento = +e.target.value || 10000; mostrar(); if (aoAplicar) aplicar(); });
   $('#btn-encontrar').addEventListener('click', () => {
     orcamentoAplicado = orcamento;
     location.hash = '#/buscar?orcamento=' + orcamento;
@@ -708,21 +705,20 @@ function telaInicio() {
   }
   const admin = ehAdmin();
   app.innerHTML =
-    '<section class="hero">' + seloHero +
+    '<section class="hero' + (admin ? '' : ' hero-sem-acoes') + '">' + seloHero +
     '<h1>Encontre o carro ideal para você.</h1>' +
     '<p>' + (admin
       ? 'Você está na conta de administrador. Acompanhe a vitrine e gerencie usuários e anúncios na Administração.'
       : 'Seu próximo carro está mais perto do que você imagina. Escolha seu orçamento e descubra as melhores opções.') + '</p>' +
-    /* Um caminho só para o cliente: o botão principal leva à
-       listagem com o painel de filtros lateral visível (o mesmo
-       destino do menu "Encontrar meu carro"). Nada de duas abas
-       concorrentes escondendo os filtros. */
-    '<div class="acoes">' +
+    /* Sem botão no hero do cliente (pedido do João): a listagem com
+       filtros laterais já está na própria home, logo abaixo do
+       simulador; o menu "Encontrar meu carro" segue como navegação. */
     (admin
-      ? '<a class="btn btn-roxo btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
-        '<a class="btn btn-grande" href="#/admin">Administração</a>'
-      : '<a class="btn btn-roxo btn-grande" href="#/buscar">Encontrar meu carro</a>') +
-    '</div></section>' +
+      ? '<div class="acoes">' +
+        '<a class="btn btn-roxo btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
+        '<a class="btn btn-grande" href="#/admin">Administração</a></div>'
+      : '') +
+    '</section>' +
     (!admin ? htmlSimulador() : '') +
     '<section class="secao" id="vitrine"><h2>Carros disponíveis para compra</h2>' +
     '<p class="sub">' + (admin
@@ -818,7 +814,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=26" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=27" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */

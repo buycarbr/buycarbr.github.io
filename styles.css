@@ -86,6 +86,8 @@ body.eh-admin #btn-instalar-topo{order:7}
 }
 main{width:100%;max-width:1240px;margin:0 auto;padding:1.2rem 1rem 3rem}
 .hero{padding:2.6rem 0 1.6rem;text-align:left}
+.hero-sem-acoes{padding-bottom:.2rem}
+.hero-sem-acoes p{margin-bottom:0}
 .hero h1{font-size:clamp(2rem,6vw,3.4rem);line-height:1.08;margin:.4rem 0}
 .hero p{color:var(--texto2);font-size:1.1rem;max-width:640px}
 .hero .destaque{color:var(--roxo-suave);font-weight:700}
@@ -124,7 +126,6 @@ input[type=range]::-moz-range-thumb{width:30px;height:30px;border-radius:50%;bac
 .atalhos{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin:1rem 0}
 .atalhos button{background:#fff;color:var(--roxo);border:1px solid var(--borda);border-radius:999px;padding:.45rem .95rem;font-weight:700;cursor:pointer}
 .ajuste-fino{display:flex;gap:.5rem;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:1.1rem}
-.ajuste-fino input{width:170px;text-align:center}
 .ajuste-fino .btn{height:var(--campo-altura);display:inline-flex;align-items:center}
 /* Campos padronizados: mesma altura, padding, borda, raio e fonte em filtros, formulários e valor exato */
 .campo{display:flex;flex-direction:column;margin-bottom:1rem;min-width:0}
