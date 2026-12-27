@@ -10,16 +10,26 @@ e descubra carros disponíveis para compra.
 Versão de produção, instalável como PWA (site instalável) e hospedada
 gratuitamente no GitHub Pages, com backend gratuito no Supabase:
 
-- Vitrine pública de carros anunciados, com fotos, cidade/UF e destaques
-- Contas reais (cadastro com nome, CPF validado pelo cálculo, nascimento,
-  e-mail e senha; confirmação e recuperação de senha por e-mail) e
-  **login com Google**: quem entra pelo Google completa CPF, nascimento e
-  consentimento LGPD na tela "Complete seu cadastro"
-  (navegar e favoritar já fica liberado)
-- Simulação de orçamento com seletor arrastável (R$ 10.000 a R$ 500.000) após
-  o login, filtrando os carros automaticamente
-- Busca com filtros e ordenação, detalhes com galeria de fotos, favoritos,
-  vistos recentemente e estimativa de financiamento
+- Vitrine pública de carros anunciados, com fotos, cidade/UF e destaques,
+  em tema claro (cinza suave) com roxo escuro de destaque
+- **Navegar sem login**: visitante usa o seletor de orçamento, os filtros
+  e abre os detalhes livremente; só ao favoritar ou mostrar interesse é
+  pedido um **cadastro rápido**, com autorização expressa para o vendedor
+  entrar em contato (a ação é concluída após cadastro/login/Google)
+- Contas reais com **cadastro completo** (nome, gênero, CPF validado pelo
+  cálculo, nascimento, endereço com busca por CEP, celular/WhatsApp e
+  opção de mostrar o contato nos anúncios; confirmação e recuperação de
+  senha por e-mail) e **login com Google**: quem entra pelo Google
+  completa os dados na tela "Complete seu cadastro". O menu traz
+  **Login**, com abas "Já tenho conta" e "Primeiro acesso"
+- Simulação de orçamento com seletor arrastável (R$ 10.000 a R$ 500.000),
+  filtrando os carros automaticamente, com ou sem conta
+- Busca com painel de filtros ricos (marca com busca e contagens, ano em
+  intervalo ou específico, usado/0 Km — 0 Km é até 100 km rodados —,
+  quilometragem mínima/máxima, câmbio e combustível com contagens) e
+  ordenação; detalhe com galeria e grade de especificações (cidade, ano,
+  KM, câmbio, carroceria, combustível, final de placa, cor, aceita
+  troca), favoritos, vistos recentemente e estimativa de financiamento
 - Opção "Anunciar carro" só para administradores (menu e Administração →
   Carros); cliente comum não anuncia pelo site. Quem já tem carros
   cadastrados gerencia em "Meus carros" (editar, pausar, reativar,
@@ -48,7 +58,10 @@ resumo criptográfico (hash) para evitar contas duplicadas.
    `https://buycarbr.github.io/`. Para o login com Google, crie as
    credenciais OAuth no Google Cloud, ative o provedor Google no Supabase
    Auth e execute `supabase/google.sql` no SQL Editor (trigger lê o nome
-   dos metadados do Google; idempotente).
+   dos metadados do Google; idempotente). Execute também
+   `supabase/cadastro-completo.sql` (colunas de endereço/telefone no
+   perfil, especificações do veículo, consentimento de contato nos
+   interesses e especificações da vitrine inicial; idempotente).
 4. Publique a Edge Function de administração (a chave `service_role` é
    injetada automaticamente no ambiente da função; nenhum segredo manual):
 

@@ -3,21 +3,21 @@
    Só o próprio domínio é cacheado. Requisições ao Supabase (*.supabase.co)
    e ao CDN da biblioteca nunca são cacheadas: dados e sessão vêm sempre
    da rede, frescos. */
-const CACHE = 'buycar-v15';
+const CACHE = 'buycar-v16';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=15',
-  '/config.js?v=15',
-  '/app.js?v=15',
+  '/styles.css?v=16',
+  '/config.js?v=16',
+  '/app.js?v=16',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.png?v=15',
-  '/icons/icon-512.png?v=15',
-  '/icons/icon-maskable-512.png?v=15',
-  '/icons/apple-touch-icon.png?v=15',
-  '/icons/favicon-32.png?v=15',
-  '/icons/logo.svg?v=15'
+  '/icons/icon-192.png?v=16',
+  '/icons/icon-512.png?v=16',
+  '/icons/icon-maskable-512.png?v=16',
+  '/icons/apple-touch-icon.png?v=16',
+  '/icons/favicon-32.png?v=16',
+  '/icons/logo.svg?v=16'
 ];
 
 self.addEventListener('install', event => {
