@@ -1,68 +1,21 @@
 'use strict';
 /* BUY CAR — service worker: cache do app shell e página offline em PT-BR.
    Só o próprio domínio é cacheado. Requisições ao Supabase (*.supabase.co)
-   e ao CDN da biblioteca nunca são cacheadas: dados e sessão vêm sempre
+   nunca são cacheadas: dados e sessão vêm sempre
    da rede, frescos. */
-const CACHE = 'buycar-v39';
+const CACHE = 'buycar-v40';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=39',
-  '/config.js?v=39',
-  '/app.js?v=39',
+  '/styles.css?v=40',
+  '/config.js?v=40',
+  '/vendor/supabase-js-2.121.0.js?v=40',
+  '/app.js?v=40',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.png?v=39',
-  '/icons/icon-512.png?v=39',
-  '/icons/icon-maskable-512.png?v=39',
-  '/icons/apple-touch-icon.png?v=39',
-  '/icons/favicon-32.png?v=39',
-  '/icons/logo.svg?v=39',
-  '/assets/marcas/alfa-romeo.png?v=39',
-  '/assets/marcas/audi.png?v=39',
-  '/assets/marcas/bmw.png?v=39',
-  '/assets/marcas/byd.png?v=39',
-  '/assets/marcas/chery.png?v=39',
-  '/assets/marcas/chevrolet.png?v=39',
-  '/assets/marcas/citroen.png?v=39',
-  '/assets/marcas/fiat.png?v=39',
-  '/assets/marcas/ford.png?v=39',
-  '/assets/marcas/gwm.png?v=39',
-  '/assets/marcas/honda.png?v=39',
-  '/assets/marcas/hyundai.png?v=39',
-  '/assets/marcas/iveco.png?v=39',
-  '/assets/marcas/jeep.png?v=39',
-  '/assets/marcas/kia.png?v=39',
-  '/assets/marcas/land-rover.png?v=39',
-  '/assets/marcas/lexus.png?v=39',
-  '/assets/marcas/mercedes-benz.png?v=39',
-  '/assets/marcas/mini.png?v=39',
-  '/assets/marcas/mitsubishi.png?v=39',
-  '/assets/marcas/nissan.png?v=39',
-  '/assets/marcas/peugeot.png?v=39',
-  '/assets/marcas/porsche.png?v=39',
-  '/assets/marcas/ram.png?v=39',
-  '/assets/marcas/renault.png?v=39',
-  '/assets/marcas/subaru.png?v=39',
-  '/assets/marcas/suzuki.png?v=39',
-  '/assets/marcas/tesla.png?v=39',
-  '/assets/marcas/toyota.png?v=39',
-  '/assets/marcas/volkswagen.png?v=39',
-  '/assets/marcas/volvo.png?v=39',
-  '/assets/cars/argo.jpg?v=39',
-  '/assets/cars/bmw320.jpg?v=39',
-  '/assets/cars/civic.jpg?v=39',
-  '/assets/cars/compass.jpg?v=39',
-  '/assets/cars/corolla.jpg?v=39',
-  '/assets/cars/gol.jpg?v=39',
-  '/assets/cars/hb20.jpg?v=39',
-  '/assets/cars/hilux.jpg?v=39',
-  '/assets/cars/onix.jpg?v=39',
-  '/assets/cars/porsche911.jpg?v=39',
-  '/assets/cars/q5.jpg?v=39',
-  '/assets/cars/tcross.jpg?v=39',
-  '/assets/cars/uno.jpg?v=39',
-  '/icons/og-image.png?v=39'
+  '/icons/icon-192.png?v=40',
+  '/icons/favicon-32.png?v=40',
+  '/icons/logo.svg?v=40'
 ];
 
 self.addEventListener('install', event => {
@@ -91,14 +44,14 @@ self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  /* Cross-origin (Supabase, CDN, fotos externas): deixa passar direto. */
+  /* Cross-origin (Supabase e fotos do Storage): deixa passar direto. */
   if (url.origin !== self.location.origin) return;
 
   /* Núcleo do app (HTML, JS, CSS, config): SEMPRE rede primeiro,
      sem cache HTTP no caminho — versão nova vale na hora e ninguém
      fica preso em tela velha. O cache é só o plano B offline. */
   const nucleo = request.mode === 'navigate' ||
-    ['/', '/index.html', '/app.js', '/styles.css', '/config.js', '/manifest.webmanifest']
+    ['/', '/index.html', '/app.js', '/styles.css', '/config.js', '/vendor/supabase-js-2.121.0.js', '/manifest.webmanifest']
       .includes(url.pathname);
   if (nucleo) {
     event.respondWith(

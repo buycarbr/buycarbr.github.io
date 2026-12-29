@@ -1,0 +1,151 @@
+// BUY CAR — Edge Function "cpf-hash"
+// Recebe o CPF só para calcular, no servidor, um HMAC com segredo
+// (formato versionado "v2:<hex>") e a máscara. O CPF completo não é
+// gravado nem logado. Compatibilidade: também confere o hash legado
+// SHA-256 público para não deixar o mesmo CPF entrar de novo enquanto
+// existirem perfis antigos; conflito devolve resposta genérica.
+// Deploy: supabase functions deploy cpf-hash --no-verify-jwt
+// Segredo obrigatório: CPF_HMAC_SECRET (supabase secrets set).
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const ORIGEM_PERMITIDA = "https://buycarbr.github.io";
+const ERRO_GENERICO =
+  "Não conseguimos concluir o cadastro. Este CPF ou e-mail já pode estar cadastrado; tente entrar ou recuperar sua senha.";
+
+function cors(req: Request): Record<string, string> {
+  const h: Record<string, string> = {
+    "Access-Control-Allow-Headers":
+      "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+  if (req.headers.get("Origin") === ORIGEM_PERMITIDA) {
+    h["Access-Control-Allow-Origin"] = ORIGEM_PERMITIDA;
+  }
+  return h;
+}
+const json = (req: Request, corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), {
+    status,
+    headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8" },
+  });
+
+function cpfValido(digitos: string): boolean {
+  if (!/^\d{11}$/.test(digitos) || /^(\d)\1{10}$/.test(digitos)) return false;
+  for (const t of [9, 10]) {
+    let soma = 0;
+    for (let i = 0; i < t; i++) soma += Number(digitos[i]) * (t + 1 - i);
+    let resto = (soma * 10) % 11;
+    if (resto === 10) resto = 0;
+    if (resto !== Number(digitos[t])) return false;
+  }
+  return true;
+}
+
+const hex = (buf: ArrayBuffer) =>
+  [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+async function hmacHex(segredo: string, texto: string): Promise<string> {
+  const chave = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(segredo),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  return hex(
+    await crypto.subtle.sign("HMAC", chave, new TextEncoder().encode(texto)),
+  );
+}
+async function sha256Hex(texto: string): Promise<string> {
+  return hex(
+    await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto)),
+  );
+}
+
+Deno.serve(async (req: Request) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
+  if (req.method !== "POST") return json(req, { erro: "Método não permitido." }, 405);
+
+  const url = Deno.env.get("SUPABASE_URL");
+  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  const segredo = Deno.env.get("CPF_HMAC_SECRET");
+  if (!url || !anonKey || !serviceKey || !segredo) {
+    console.error(JSON.stringify({ evento: "cpf_hash_config_ausente" }));
+    return json(req, { erro: "Serviço indisponível no momento." }, 500);
+  }
+
+  let corpo: Record<string, unknown>;
+  try {
+    const bruto: unknown = await req.json();
+    if (!bruto || typeof bruto !== "object" || Array.isArray(bruto)) {
+      throw new Error("corpo inválido");
+    }
+    corpo = bruto as Record<string, unknown>;
+  } catch {
+    return json(req, { erro: "Requisição inválida." }, 400);
+  }
+
+  const digitos = String(corpo.cpf ?? "").replace(/\D/g, "");
+  if (!cpfValido(digitos)) {
+    return json(req, { erro: "CPF inválido. Confira os números digitados." }, 400);
+  }
+
+  const service = createClient(url, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+
+  // Freio por origem (chave opaca derivada do IP, sem guardar o IP).
+  const ip = (req.headers.get("cf-connecting-ip") ||
+    req.headers.get("x-forwarded-for")?.split(",")[0] ||
+    req.headers.get("x-real-ip") ||
+    "desconhecido").trim();
+  const chaveTentativa = await hmacHex(segredo, "buycar-cpf-ip:" + ip);
+  const { data: permitido, error: erroLimite } = await service.rpc(
+    "registrar_tentativa_cpf_hash",
+    { p_chave: chaveTentativa },
+  );
+  if (erroLimite) {
+    console.error(JSON.stringify({ evento: "cpf_hash_limite_erro" }));
+    return json(req, { erro: "Serviço indisponível no momento." }, 500);
+  }
+  if (!permitido) {
+    return json(req, {
+      erro: "Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.",
+    }, 429);
+  }
+
+  // Quem já está logado (completar cadastro) não conflita consigo mesmo.
+  let chamadorId: string | null = null;
+  const authHeader = req.headers.get("Authorization") ?? "";
+  const jwt = authHeader.match(/^Bearer\s+(.+)$/i)?.[1]?.trim();
+  if (jwt && jwt.split(".").length === 3) {
+    const anon = createClient(url, anonKey, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data } = await anon.auth.getUser(jwt);
+    chamadorId = data?.user?.id ?? null;
+  }
+
+  const hashV2 = "v2:" + await hmacHex(segredo, "buycar-cpf-v2:" + digitos);
+  const hashLegado = await sha256Hex("buycar-cpf:" + digitos);
+  const { data: existentes, error: erroBusca } = await service
+    .from("perfis")
+    .select("id")
+    .in("cpf_hash", [hashV2, hashLegado])
+    .limit(2);
+  if (erroBusca) {
+    console.error(JSON.stringify({ evento: "cpf_hash_busca_erro" }));
+    return json(req, { erro: "Serviço indisponível no momento." }, 500);
+  }
+  if ((existentes ?? []).some((p: { id: string }) => p.id !== chamadorId)) {
+    // Genérico de propósito: não confirma de quem é nem se é CPF/e-mail.
+    return json(req, { erro: ERRO_GENERICO }, 409);
+  }
+
+  return json(req, {
+    cpf_hash: hashV2,
+    cpf_mascarado: "***." + digitos.slice(3, 6) + ".***-**",
+  });
+});

@@ -1,0 +1,12 @@
+# BUY CAR — configuração versionada das Edge Functions.
+# cpf-hash é chamada antes do cadastro (sem sessão): a proteção é
+# validação do CPF, CORS da origem oficial, segredo HMAC no servidor
+# e limite de tentativas no banco. As demais funções exigem JWT.
+[functions.cpf-hash]
+verify_jwt = false
+
+[functions.admin]
+verify_jwt = true
+
+[functions.excluir-minha-conta]
+verify_jwt = true

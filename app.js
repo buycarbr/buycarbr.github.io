@@ -32,6 +32,8 @@ const UFS = ['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','P
 let usuario = null;          // usuário do Supabase Auth
 let perfil = null;           // linha de public.perfis
 let veiculos = [];           // veículos ativos (vitrine/busca)
+let veiculosTotal = 0;       // total ativo no banco (pode passar do limite carregado)
+const LIMITE_VITRINE = 1000;
 let favoritosSet = new Set();
 let carregando = true;
 let erroCarga = null;
@@ -152,7 +154,7 @@ function traduzErro(erro) {
   if (m.includes('user already registered') || m.includes('already registered') || m.includes('already exists'))
     return 'Este e-mail ou CPF já pode estar cadastrado. Tente entrar ou recuperar sua senha.';
   if (m.includes('password should be at least') || m.includes('password is too short') || m.includes('weak password'))
-    return 'A senha é muito curta. Use pelo menos 6 caracteres.';
+    return 'A senha é muito curta. Use pelo menos 8 caracteres.';
   if (m.includes('rate limit') || m.includes('too many requests') || m.includes('over_email_send_rate_limit'))
     return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
   if (m.includes('invalid email') || m.includes('unable to validate email')) return 'E-mail inválido. Confira o endereço digitado.';
@@ -169,6 +171,14 @@ function traduzErro(erro) {
   if (m.includes('oauth') || m.includes('invalid grant') || m.includes('bad_oauth'))
     return 'Não conseguimos concluir a entrada com Google. Tente de novo ou entre com e-mail e senha.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Falha de conexão. Verifique sua internet e tente de novo.';
+  if (m.includes('interesse_duplicado_24h'))
+    return 'Você já registrou interesse neste carro nas últimas 24 horas. O vendedor já recebeu seus dados.';
+  if (m.includes('interesse_limite_diario'))
+    return 'Você atingiu o limite de 10 interesses em 24 horas. Tente novamente amanhã.';
+  if (m.includes('interesse_sem_perfil') || m.includes('interesse_sem_comprador'))
+    return 'Complete seu cadastro para enviar o interesse.';
+  if (m.includes('foto_url_nao_permitida'))
+    return 'As fotos precisam ser enviadas pelo formulário do anúncio.';
   if (m.includes('row-level security') || m.includes('permission denied'))
     return 'Você não tem permissão para esta ação. Entre novamente e tente outra vez.';
   return 'Algo não saiu como esperado. Tente novamente em instantes.';
@@ -190,12 +200,28 @@ function mascaraCpf(v) {
   const d = String(v).replace(/\D/g, '').slice(0, 11);
   return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 }
-const cpfMascarado = digitos => '***.' + String(digitos).slice(3, 6) + '.***-**';
-async function sha256Hex(texto) {
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
-  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+/* O CPF é enviado uma única vez à Edge Function cpf-hash, que devolve
+   só a máscara e um HMAC com segredo do servidor (formato v2). O CPF
+   completo não é gravado em tabela, metadado ou log. */
+async function obterCpfDoServidor(digitos) {
+  const { data, error } = await sb.functions.invoke('cpf-hash', {
+    body: { cpf: String(digitos).replace(/\D/g, '') }
+  });
+  if (error) {
+    let mensagem = data && data.erro;
+    if (!mensagem && error.context && typeof error.context.json === 'function') {
+      try {
+        const corpo = await error.context.json();
+        mensagem = corpo && (corpo.erro || corpo.error || corpo.message);
+      } catch (e) { /* usa a mensagem genérica abaixo */ }
+    }
+    throw new Error(mensagem ||
+      'Não conseguimos validar o CPF agora. Tente novamente em instantes.');
+  }
+  if (!data || !/^v2:[0-9a-f]{64}$/.test(data.cpf_hash || '') || !data.cpf_mascarado)
+    throw new Error('Não conseguimos validar o CPF agora. Tente novamente em instantes.');
+  return { cpf_hash: data.cpf_hash, cpf_mascarado: data.cpf_mascarado };
 }
-const hashCpf = digitos => sha256Hex('buycar-cpf:' + digitos);
 
 /* Telefone/WhatsApp: máscara (11) 98765-4321, guardado só com dígitos (DDD + número). */
 function mascaraTelefone(v) {
@@ -279,7 +305,7 @@ function ligarOlhinhos(raiz) {
    Usado no cadastro por e-mail, em "Complete seu cadastro" (Google) e
    em Minha conta → Editar dados. Seções "Meus dados" e "Meu endereço
    e contato", obrigatórios com asterisco e check verde quando válido.
-   O CPF completo nunca sai do aparelho: só máscara + hash. */
+   O CPF completo não é gravado: o servidor devolve só máscara + HMAC. */
 const checkVerde = '<span class="check-verde" hidden aria-hidden="true">✓</span>';
 function campoCadastro(p, chave, rotulo, inputHtml, obrigatorio) {
   return '<div class="campo"><label for="' + p + '-' + chave + '">' + rotulo +
@@ -454,7 +480,15 @@ function ligarCamposCadastro(p) {
       destravarCampos();
       if (nota) nota.textContent = 'Buscando endereço pelo CEP...';
       try {
-        const resp = await fetch('https://viacep.com.br/ws/' + digitos + '/json/');
+        const controleCep = new AbortController();
+        const timerCep = setTimeout(() => controleCep.abort(), 5000);
+        let resp;
+        try {
+          resp = await fetch('https://viacep.com.br/ws/' + digitos + '/json/',
+            { signal: controleCep.signal });
+        } finally {
+          clearTimeout(timerCep);
+        }
         const dados = await resp.json();
         if (cep.value.replace(/\D/g, '') !== digitos) return; // CEP mudou no meio da busca
         if (!dados || dados.erro) {
@@ -557,14 +591,25 @@ const COLUNAS_PERFIL_NOVAS = ['genero', 'telefone', 'cep', 'logradouro', 'numero
   'complemento', 'bairro', 'cidade', 'uf', 'mostrar_contato'];
 
 /* ---------- dados ---------- */
+const COLUNAS_VEICULO = 'id,vendedor_id,marca,modelo,versao,ano,ano_modelo,km,' +
+  'cambio,combustivel,preco,descricao,equipamentos,foto_url,fotos,whatsapp,' +
+  'cidade,uf,destaque,status,cor,carroceria,final_placa,aceita_troca,criado_em';
 async function carregarVeiculos() {
-  const { data, error } = await sb.from('veiculos').select('*')
+  const { data, error, count } = await sb.from('veiculos')
+    .select(COLUNAS_VEICULO, { count: 'exact' })
     .eq('status', 'ativo')
     .order('destaque', { ascending: false })
-    .order('preco', { ascending: true });
+    .order('preco', { ascending: true })
+    .range(0, LIMITE_VITRINE - 1);
   if (error) throw error;
   veiculos = data || [];
+  veiculosTotal = typeof count === 'number' ? count : veiculos.length;
 }
+const avisoVitrineTruncada = () => veiculosTotal > veiculos.length
+  ? ' Mostrando os primeiros ' + veiculos.length.toLocaleString('pt-BR') +
+    ' de ' + veiculosTotal.toLocaleString('pt-BR') +
+    ' carros ativos; refine pelos filtros.'
+  : '';
 async function carregarPerfilEFavoritos() {
   perfil = null; favoritosSet = new Set();
   if (!usuario) return;
@@ -643,7 +688,7 @@ function cardCarro(c, orcamento) {
   return '<article class="card">' +
     '<a href="#/carro/' + c.id + '" aria-label="Ver detalhes de ' + esc(nomeCarro(c)) + '">' +
     (foto
-      ? '<img src="' + esc(foto) + '" alt="' + esc(nomeCarro(c)) + ' ' + esc(c.ano) + '" loading="lazy">'
+      ? '<img src="' + esc(foto) + '" alt="' + esc(nomeCarro(c)) + ' ' + esc(c.ano) + '" width="800" height="500" loading="lazy" decoding="async">'
       : '<div class="sem-foto" aria-hidden="true">BUY CAR</div>') +
     '</a><div class="card-corpo">' +
     (c.destaque ? '<span class="selo">Destaque</span> ' : '') +
@@ -829,9 +874,9 @@ function telaInicio() {
     /* Sem preço estabelecido: todos os carros disponíveis (só os
        filtros laterais valem); com preço, filtra pelo orçamento. */
     const lista = ordenarVeiculos(filtrarVeiculos());
-    if (info) info.textContent = lista.length
+    if (info) info.textContent = (lista.length
       ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
-      : '';
+      : '') + avisoVitrineTruncada();
     if (lista.length) {
       grade.innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
     } else if (orcamentoAplicado != null &&
@@ -899,7 +944,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=39" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=40" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1089,9 +1134,9 @@ function telaBuscar(params) {
     /* Sem preço estabelecido: todos os carros disponíveis (só os
        filtros laterais valem); com preço, filtra pelo orçamento. */
     const lista = ordenarVeiculos(filtrarVeiculos());
-    $('#resultado-info').textContent = lista.length
+    $('#resultado-info').textContent = (lista.length
       ? lista.length + (lista.length === 1 ? ' carro encontrado.' : ' carros encontrados.')
-      : '';
+      : '') + avisoVitrineTruncada();
     if (lista.length) {
       $('#resultados').innerHTML = lista.map(c => cardCarro(c, orcamentoAplicado)).join('');
     } else if (orcamentoAplicado != null &&
@@ -1115,9 +1160,11 @@ async function registrarInteresse(carro, dados) {
   const registro = {
     veiculo_id: carro.id,
     comprador_id: usuario ? usuario.id : null,
-    nome: dados.nome,
-    contato: dados.contato,
-    mensagem: dados.mensagem || null,
+    /* Nome/contato oficiais vêm do perfil; o banco sobrescreve de novo
+       no trigger anti-spam, então texto livre não vira identidade. */
+    nome: (perfil && perfil.nome) || dados.nome,
+    contato: (perfil && perfil.telefone) || dados.contato,
+    mensagem: dados.mensagem ? String(dados.mensagem).slice(0, 1000) : null,
     consentimento_contato: Boolean(dados.consentimentoContato)
   };
   const resp = await sb.from('interesses').insert(registro);
@@ -1185,7 +1232,7 @@ function telaDetalhe(id) {
     (ehAdmin() ? '← Voltar para o início' : '← Voltar para a busca') +
     '</a></p><div class="detalhe"><div class="galeria">' +
     (fotos.length
-      ? '<img id="foto-principal" src="' + esc(fotos[0]) + '" alt="' + esc(nomeCarro(c)) + ' ' + esc(c.ano) + '">' +
+      ? '<img id="foto-principal" src="' + esc(fotos[0]) + '" alt="' + esc(nomeCarro(c)) + ' ' + esc(c.ano) + '" width="1200" height="750" decoding="async">' +
         (fotos.length > 1
           ? '<div class="miniaturas" role="group" aria-label="Fotos do carro">' +
             fotos.map((f, i) => '<button type="button" data-foto="' + i + '" aria-label="Ver foto ' + (i + 1) + ' de ' + fotos.length + '" aria-pressed="' + (i === 0) + '"' +
@@ -1293,12 +1340,12 @@ function telaDetalhe(id) {
       (c.whatsapp ? 'Ao enviar, abrimos também a conversa no WhatsApp do anúncio.' : 'Recebemos seu interesse e entramos em contato.') +
       '</p>' +
       '<div class="campo"><label for="int-nome">Seu nome</label>' +
-      '<input type="text" id="int-nome" autocomplete="name" value="' + esc((perfil && perfil.nome) || '') + '" required></div>' +
+      '<input type="text" id="int-nome" maxlength="120" autocomplete="name" value="' + esc((perfil && perfil.nome) || '') + '" required></div>' +
       '<div class="campo"><label for="int-contato">Seu WhatsApp ou e-mail</label>' +
-      '<input type="text" id="int-contato" autocomplete="tel" value="' +
+      '<input type="text" id="int-contato" maxlength="254" autocomplete="tel" value="' +
       esc((perfil && perfil.telefone && mascaraTelefone(perfil.telefone)) || usuario.email || '') + '" required></div>' +
       '<div class="campo"><label for="int-mensagem">Mensagem</label>' +
-      '<textarea id="int-mensagem" rows="3">Olá! Tenho interesse no ' + esc(nomeCarro(c)) + ' ' + esc(c.ano) +
+      '<textarea id="int-mensagem" rows="3" maxlength="1000">Olá! Tenho interesse no ' + esc(nomeCarro(c)) + ' ' + esc(c.ano) +
       ' anunciado por ' + brl(c.preco) + '. Ainda está disponível?</textarea></div>' +
       '<div class="campo"><label class="check"><input type="checkbox" id="int-consentimento" required>' +
       '<span>Autorizo o vendedor a entrar em contato comigo sobre este veículo.</span></label></div>' +
@@ -1511,7 +1558,7 @@ function pedirCadastroRapido(acao) {
     '<input type="text" id="rap-cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" data-check="cpf" required></div>' +
     '<div class="campo"><label for="rap-nasc">Data de nascimento <span class="obrigatorio" aria-hidden="true">*</span>' + checkVerde + '</label>' +
     '<input type="date" id="rap-nasc" autocomplete="bday" data-check="nascimento" required></div>' +
-    campoSenha('rap-senha', 'Senha', 'new-password', 'minlength="6"') +
+    campoSenha('rap-senha', 'Senha', 'new-password', 'minlength="8"') +
     (acao.tipo === 'interesse'
       ? '<div class="campo"><label class="check"><input type="checkbox" id="rap-consentimento-contato" required>' +
         '<span>Autorizo o vendedor a entrar em contato comigo sobre este veículo.</span></label></div>'
@@ -1593,7 +1640,7 @@ function pedirCadastroRapido(acao) {
     if (!telefoneValido(telefone)) return erro.textContent = 'Celular inválido. Use DDD + número, ex.: (11) 98765-4321.';
     if (!cpfValido(cpf)) return erro.textContent = 'CPF inválido. Confira os números digitados.';
     if (!maiorDeIdade(nasc)) return erro.textContent = 'O cadastro no BUY CAR é somente para maiores de 18 anos.';
-    if (senha.length < 6) return erro.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
+    if (senha.length < 8) return erro.textContent = 'A senha precisa ter pelo menos 8 caracteres.';
     if (!consentimentosOk()) return;
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'Criando conta...';
@@ -1605,8 +1652,7 @@ function pedirCadastroRapido(acao) {
         options: {
           data: {
             nome,
-            cpf_mascarado: cpfMascarado(cpf),
-            cpf_hash: await hashCpf(cpf),
+            ...(await obterCpfDoServidor(cpf)),
             nascimento: nasc,
             consentimento: 'true',
             telefone
@@ -1778,8 +1824,7 @@ function telaCompletarCadastro() {
       consentimento_lgpd_em: (perfil && perfil.consentimento_lgpd_em) || new Date().toISOString()
     });
     if (!jaTemCpf) {
-      dados.cpf_mascarado = cpfMascarado(leitura.cpfDigitos);
-      dados.cpf_hash = await hashCpf(leitura.cpfDigitos);
+      Object.assign(dados, await obterCpfDoServidor(leitura.cpfDigitos));
     }
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'Salvando...';
@@ -1832,7 +1877,7 @@ function telaLogin(abaInicial) {
     '<form id="form-cadastro" novalidate>' +
     htmlCamposCadastro('cad', {}, {}) +
     '<fieldset class="cadastro-secao"><legend>Senha de acesso</legend><div class="form-grade cadastro-grade">' +
-    campoSenha('cad-senha', 'Senha', 'new-password', 'minlength="6"') +
+    campoSenha('cad-senha', 'Senha', 'new-password', 'minlength="8"') +
     campoSenha('cad-senha2', 'Confirmar senha', 'new-password') +
     '</div></fieldset>' +
     '<div class="campo"><label class="check"><input type="checkbox" id="cad-consentimento" required>' +
@@ -1892,14 +1937,14 @@ function telaLogin(abaInicial) {
     const leitura = lerCamposCadastro('cad', {});
     if (leitura.erro) return erro.textContent = leitura.erro;
     const senha = $('#cad-senha').value;
-    if (senha.length < 6) return erro.textContent = 'A senha precisa ter pelo menos 6 caracteres.';
+    if (senha.length < 8) return erro.textContent = 'A senha precisa ter pelo menos 8 caracteres.';
     if (senha !== $('#cad-senha2').value) return erro.textContent = 'As senhas não conferem.';
     if (!$('#cad-consentimento').checked)
       return erro.textContent = 'É preciso autorizar o tratamento dos dados para criar a conta.';
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'Criando conta...';
     try {
-      /* O CPF completo nunca é enviado nem gravado: vão só a máscara e o resumo (hash). */
+      /* O CPF completo não é gravado: vão só a máscara e o HMAC do servidor. */
       const dados = leitura.dados;
       const { data, error } = await sb.auth.signUp({
         email: leitura.email,
@@ -1907,8 +1952,7 @@ function telaLogin(abaInicial) {
         options: {
           data: {
             nome: dados.nome,
-            cpf_mascarado: cpfMascarado(leitura.cpfDigitos),
-            cpf_hash: await hashCpf(leitura.cpfDigitos),
+            ...(await obterCpfDoServidor(leitura.cpfDigitos)),
             nascimento: dados.nascimento,
             consentimento: 'true',
             genero: dados.genero || '',
@@ -1993,7 +2037,7 @@ function telaNovaSenha() {
     '<div class="form-caixa"><h1>Criar nova senha</h1>' +
     '<p class="nota">Escolha uma nova senha para a sua conta BUY CAR.</p>' +
     '<form id="form-nova-senha" novalidate>' +
-    campoSenha('nova-senha', 'Nova senha', 'new-password', 'minlength="6"') +
+    campoSenha('nova-senha', 'Nova senha', 'new-password', 'minlength="8"') +
     campoSenha('nova-senha2', 'Confirmar nova senha', 'new-password') +
     '<p class="erro" id="nova-erro" role="alert"></p>' +
     '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Salvar nova senha</button></form></div>';
@@ -2002,7 +2046,7 @@ function telaNovaSenha() {
     e.preventDefault();
     const erro = $('#nova-erro'); erro.textContent = '';
     const senha = $('#nova-senha').value;
-    if (senha.length < 6) { erro.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+    if (senha.length < 8) { erro.textContent = 'A senha precisa ter pelo menos 8 caracteres.'; return; }
     if (senha !== $('#nova-senha2').value) { erro.textContent = 'As senhas não conferem.'; return; }
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'Salvando...';
@@ -2031,6 +2075,35 @@ async function sair() {
   render();
   toast('Você saiu da sua conta.');
 }
+
+
+/* ---------- reautenticação (ações destrutivas) ----------
+   Conta com senha confirma a senha; conta Google (sem senha do site)
+   digita o próprio e-mail. O servidor confere de novo na Edge Function. */
+const contaTemSenha = () => Boolean(usuario && Array.isArray(usuario.identities) &&
+  usuario.identities.some(i => i && i.provider === 'email'));
+function htmlCampoReautenticacao(prefixo) {
+  return contaTemSenha()
+    ? '<div class="campo"><label for="' + prefixo + '-senha">Confirme sua senha</label>' +
+      '<input type="password" id="' + prefixo + '-senha" autocomplete="current-password"></div>'
+    : '<div class="campo"><label for="' + prefixo + '-email">Digite o e-mail da sua conta para confirmar</label>' +
+      '<input type="email" id="' + prefixo + '-email" autocomplete="email" placeholder="' +
+      esc(usuario && usuario.email ? usuario.email : '') + '"></div>';
+}
+function lerReautenticacao(prefixo) {
+  if (contaTemSenha()) {
+    const el = document.getElementById(prefixo + '-senha');
+    const senha = el ? el.value : '';
+    return senha ? { confirmacao_senha: senha } : null;
+  }
+  const el = document.getElementById(prefixo + '-email');
+  const email = el ? el.value.trim().toLowerCase() : '';
+  return email && usuario && email === String(usuario.email || '').toLowerCase()
+    ? { confirmacao_email: email } : null;
+}
+const erroReautenticacao = () => contaTemSenha()
+  ? 'Confirme sua senha para continuar.'
+  : 'Digite o e-mail da sua conta para confirmar.';
 
 /* ---------- minha conta ---------- */
 function telaConta() {
@@ -2122,8 +2195,7 @@ function telaConta() {
     if (leitura.erro) { erro.textContent = leitura.erro; return; }
     const dados = Object.assign({}, leitura.dados);
     if (!jaTemCpf && leitura.cpfDigitos) {
-      dados.cpf_mascarado = cpfMascarado(leitura.cpfDigitos);
-      dados.cpf_hash = await hashCpf(leitura.cpfDigitos);
+      Object.assign(dados, await obterCpfDoServidor(leitura.cpfDigitos));
       if (!dados.consentimento_lgpd_em && !(perfil && perfil.consentimento_lgpd_em))
         dados.consentimento_lgpd_em = new Date().toISOString();
     }
@@ -2157,6 +2229,7 @@ function telaConta() {
       '<p>Seus dados e anúncios serão apagados e o acesso encerrado. Essa ação <strong>não pode ser desfeita</strong>.</p>' +
       '<div class="campo"><label for="excluir-confirmacao">Digite EXCLUIR para confirmar</label>' +
       '<input type="text" id="excluir-confirmacao" autocomplete="off"></div>' +
+      htmlCampoReautenticacao('excluir-reauth') +
       '<p class="erro" id="excluir-erro" role="alert"></p>',
       'Excluir definitivamente',
       async () => {
@@ -2168,8 +2241,14 @@ function telaConta() {
           $('#excluir-erro').textContent = 'Conta de administrador não é excluída por aqui, para não deixar o BUY CAR sem administração. Fale com a equipe.';
           return false;
         }
+        const confirmacao = lerReautenticacao('excluir-reauth');
+        if (!confirmacao) {
+          $('#excluir-erro').textContent = erroReautenticacao();
+          return false;
+        }
         try {
-          const { data, error } = await sb.functions.invoke('excluir-minha-conta', { body: {} });
+          const { data, error } = await sb.functions.invoke('excluir-minha-conta',
+            { body: confirmacao });
           if (error) throw error;
           if (data && data.erro) throw new Error(data.erro);
         } catch (e) {
@@ -2656,12 +2735,23 @@ async function acaoUsuarioAdmin(botao) {
       desbanir: 'Desbanir '
     };
     modalConfirmar('Confirmar ação',
-      '<p>' + esc((rotulos[acao] || 'Continuar com ') + (u.nome || u.email) + '?') + '</p>',
+      '<p>' + esc((rotulos[acao] || 'Continuar com ') + (u.nome || u.email) + '?') + '</p>' +
+      (acao === 'desbanir' ? '' : htmlCampoReautenticacao('admin-reauth')) +
+      '<p class="erro" id="admin-reauth-erro" role="alert"></p>',
       'Confirmar',
       async () => {
+        if (acao !== 'desbanir') {
+          const confirmacao = lerReautenticacao('admin-reauth');
+          if (!confirmacao) {
+            $('#admin-reauth-erro').textContent = erroReautenticacao();
+            return false;
+          }
+          botao._confirmacaoAdmin = confirmacao;
+        }
         botao.dataset.confirmado = '1';
         await acaoUsuarioAdmin(botao);
         delete botao.dataset.confirmado;
+        delete botao._confirmacaoAdmin;
         return true;
       });
     return;
@@ -2670,12 +2760,12 @@ async function acaoUsuarioAdmin(botao) {
   botoes.forEach(b => { b.disabled = true; });
   try {
     if (acao === 'admin') {
-      await chamarAdmin({ acao: 'definir_admin', usuario_id: u.id, admin: !u.is_admin });
+      await chamarAdmin(Object.assign({ acao: 'definir_admin', usuario_id: u.id, admin: !u.is_admin }, botao._confirmacaoAdmin || {}));
       toast(u.is_admin
         ? 'Permissão de administrador removida de ' + (u.nome || u.email) + '.'
         : (u.nome || u.email) + ' agora é administrador.');
     } else if (acao === 'banir' || acao === 'desbanir') {
-      await chamarAdmin({ acao, usuario_id: u.id });
+      await chamarAdmin(Object.assign({ acao, usuario_id: u.id }, botao._confirmacaoAdmin || {}));
       toast(acao === 'banir'
         ? (u.nome || u.email) + ' foi banido e não consegue mais entrar.'
         : (u.nome || u.email) + ' foi desbanido e já pode entrar novamente.');
@@ -2696,6 +2786,7 @@ function abrirModalSenhaAdmin(u) {
     '<button class="btn" type="button" id="admin-senha-temporaria">Gerar senha temporária</button></div>' +
     '<p class="nota">O link vai para o e-mail cadastrado e a própria pessoa cria a nova senha. ' +
     'A senha temporária aparece uma única vez aqui, para você repassar.</p>' +
+    htmlCampoReautenticacao('admin-senha-reauth') +
     '<p class="erro" id="admin-senha-erro" role="alert"></p>');
   $('#modal-fechar').textContent = 'Cancelar';
   const executar = async modo => {
@@ -2703,8 +2794,17 @@ function abrirModalSenhaAdmin(u) {
     const btnTemp = $('#admin-senha-temporaria');
     if (btnEmail) btnEmail.disabled = true;
     if (btnTemp) btnTemp.disabled = true;
+    const confirmacao = lerReautenticacao('admin-senha-reauth');
+    if (!confirmacao) {
+      const erro = $('#admin-senha-erro');
+      if (erro) erro.textContent = erroReautenticacao();
+      if (btnEmail) btnEmail.disabled = false;
+      if (btnTemp) btnTemp.disabled = false;
+      return;
+    }
     try {
-      const r = await chamarAdmin({ acao: 'redefinir_senha', usuario_id: u.id, modo });
+      const r = await chamarAdmin(Object.assign(
+        { acao: 'redefinir_senha', usuario_id: u.id, modo }, confirmacao));
       if (modo === 'temporaria') {
         if (!r.senha_temporaria)
           throw new Error('A senha temporária não foi retornada. Tente novamente.');
@@ -2756,6 +2856,7 @@ function abrirModalExcluirUsuarioAdmin(u) {
     ' apaga a conta e o acesso dessa pessoa. Essa ação <strong>não pode ser desfeita</strong>.</p>' +
     '<div class="campo"><label for="admin-excluir-confirmacao">Digite EXCLUIR para confirmar</label>' +
     '<input type="text" id="admin-excluir-confirmacao" autocomplete="off"></div>' +
+    htmlCampoReautenticacao('admin-excluir-reauth') +
     '<p class="erro" id="admin-excluir-erro" role="alert"></p>',
     'Excluir definitivamente',
     async () => {
@@ -2763,8 +2864,14 @@ function abrirModalExcluirUsuarioAdmin(u) {
         $('#admin-excluir-erro').textContent = 'Digite EXCLUIR para confirmar.';
         return false;
       }
+      const confirmacao = lerReautenticacao('admin-excluir-reauth');
+      if (!confirmacao) {
+        $('#admin-excluir-erro').textContent = erroReautenticacao();
+        return false;
+      }
       try {
-        await chamarAdmin({ acao: 'excluir_usuario', usuario_id: u.id });
+        await chamarAdmin(Object.assign(
+          { acao: 'excluir_usuario', usuario_id: u.id }, confirmacao));
       } catch (e) {
         $('#admin-excluir-erro').textContent = e.message || traduzErro(e);
         return false;
@@ -2877,6 +2984,33 @@ function campoSelect(id, rotulo, opcoes, valor) {
     }).join('') + '</select></div>';
 }
 
+
+/* Recomprime a foto no aparelho antes do upload: redimensiona para no
+   máximo 1600px e regrava em JPEG via canvas, o que remove EXIF/GPS e
+   outros metadados do arquivo original. */
+async function recomprimirFoto(arquivo) {
+  const bitmap = await createImageBitmap(arquivo);
+  try {
+    const escala = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    const largura = Math.max(1, Math.round(bitmap.width * escala));
+    const altura = Math.max(1, Math.round(bitmap.height * escala));
+    const canvas = document.createElement('canvas');
+    canvas.width = largura;
+    canvas.height = altura;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, largura, altura);
+    ctx.drawImage(bitmap, 0, 0, largura, altura);
+    const blob = await new Promise(resolve =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.82));
+    if (!blob) throw new Error('foto_invalida');
+    const base = arquivo.name.replace(/\.[^.]+$/, '') || 'foto';
+    return new File([blob], base + '.jpg', { type: 'image/jpeg' });
+  } finally {
+    if (bitmap.close) bitmap.close();
+  }
+}
+
 /* Formulário de anúncio (criar e editar). */
 function telaFormularioCarro(carro) {
   const editando = Boolean(carro && carro.id);
@@ -2888,15 +3022,15 @@ function telaFormularioCarro(carro) {
     '<h1>' + (editando ? 'Editar anúncio' : 'Adicionar carro') + '</h1>' +
     '<p class="sub">Preencha os dados do veículo. O carro aparece na vitrine assim que for publicado.</p>' +
     '<form id="form-carro" class="form-anuncio" novalidate><div class="form-grade">' +
-    campoTexto('an-marca', 'Marca', c.marca, 'required placeholder="Ex.: Fiat"') +
-    campoTexto('an-modelo', 'Modelo', c.modelo, 'required placeholder="Ex.: Argo Drive 1.3"') +
-    campoTexto('an-versao', 'Versão', c.versao, 'placeholder="Ex.: Drive"') +
+    campoTexto('an-marca', 'Marca', c.marca, 'required maxlength="80" placeholder="Ex.: Fiat"') +
+    campoTexto('an-modelo', 'Modelo', c.modelo, 'required maxlength="100" placeholder="Ex.: Argo Drive 1.3"') +
+    campoTexto('an-versao', 'Versão', c.versao, 'maxlength="120" placeholder="Ex.: Drive"') +
     campoNumero('an-ano', 'Ano de fabricação', c.ano, 'required min="1950" max="' + (anoAtual + 1) + '" placeholder="Ex.: 2021"') +
     campoNumero('an-ano-modelo', 'Ano do modelo', c.ano_modelo, 'min="1950" max="' + (anoAtual + 1) + '" placeholder="Ex.: 2022"') +
     campoNumero('an-km', 'Quilometragem (km)', c.km, 'required min="0" step="1" placeholder="Ex.: 54100"') +
     campoSelect('an-cambio', 'Câmbio', CAMBIOS, c.cambio || 'Manual') +
     campoSelect('an-combustivel', 'Combustível', COMBUSTIVEIS, combustivelCanonico(c.combustivel) || 'Flex') +
-    campoTexto('an-cor', 'Cor', c.cor, 'placeholder="Ex.: Preto"') +
+    campoTexto('an-cor', 'Cor', c.cor, 'maxlength="40" placeholder="Ex.: Preto"') +
     campoSelect('an-carroceria', 'Carroceria',
       [{ valor: '', rotulo: 'Selecione' }].concat(CARROCERIAS), c.carroceria || '') +
     campoTexto('an-final-placa', 'Final de placa', c.final_placa, 'inputmode="numeric" maxlength="1" placeholder="Ex.: 8"') +
@@ -2904,7 +3038,7 @@ function telaFormularioCarro(carro) {
       [{ valor: '', rotulo: 'Não informado' }, { valor: 'sim', rotulo: 'Sim' }, { valor: 'nao', rotulo: 'Não' }],
       c.aceita_troca == null ? '' : c.aceita_troca ? 'sim' : 'nao') +
     campoNumero('an-preco', 'Preço (R$)', c.preco, 'required min="1" step="1" placeholder="Ex.: 62900"') +
-    campoTexto('an-cidade', 'Cidade', c.cidade, 'placeholder="Ex.: São José dos Campos"') +
+    campoTexto('an-cidade', 'Cidade', c.cidade, 'maxlength="80" placeholder="Ex.: São José dos Campos"') +
     campoSelect('an-uf', 'UF', [{ valor: '', rotulo: 'Selecione' }].concat(UFS), c.uf || '') +
     '<div class="campo"><label for="an-whatsapp">WhatsApp público do anúncio</label>' +
     '<input type="tel" id="an-whatsapp" inputmode="tel" autocomplete="tel" placeholder="(11) 98765-4321" value="' +
@@ -2915,14 +3049,15 @@ function telaFormularioCarro(carro) {
        { valor: 'vendido', rotulo: 'Vendido' }], c.status || 'ativo') +
     '</div>' +
     '<div class="campo"><label for="an-descricao">Descrição</label>' +
-    '<textarea id="an-descricao" rows="4" placeholder="Conte o estado do carro, revisões, pneus, documentação...">' +
+    '<textarea id="an-descricao" rows="4" maxlength="5000" placeholder="Conte o estado do carro, revisões, pneus, documentação...">' +
     esc(c.descricao || '') + '</textarea></div>' +
     '<div class="campo"><label for="an-equipamentos">Equipamentos (separados por vírgula)</label>' +
     '<input type="text" id="an-equipamentos" placeholder="Ar-condicionado, direção elétrica, vidros elétricos" value="' +
     esc(Array.isArray(c.equipamentos) ? c.equipamentos.join(', ') : '') + '"></div>' +
     '<div class="campo"><label for="an-fotos">Fotos do carro (até 6)</label>' +
-    '<input type="file" id="an-fotos" accept="image/*" multiple>' +
-    '<p class="nota">A primeira foto é a capa do anúncio.</p>' +
+    '<input type="file" id="an-fotos" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple>' +
+    '<p class="nota">A primeira foto é a capa do anúncio. As fotos são ' +
+    'redimensionadas e têm os metadados (como localização) removidos antes do envio.</p>' +
     '<div class="upload-preview" id="an-preview"></div></div>' +
     (perfil && perfil.is_admin
       ? '<div class="campo"><label class="check"><input type="checkbox" id="an-destaque"' +
@@ -2958,8 +3093,8 @@ function telaFormularioCarro(carro) {
         erro.textContent = 'Envie apenas arquivos de imagem.';
         continue;
       }
-      if (arquivo.size > 5 * 1024 * 1024) {
-        erro.textContent = 'Cada foto pode ter no máximo 5 MB.';
+      if (arquivo.size > 15 * 1024 * 1024) {
+        erro.textContent = 'Cada foto original pode ter no máximo 15 MB.';
         continue;
       }
       arquivosNovos.push({ arquivo, url: URL.createObjectURL(arquivo) });
@@ -2995,11 +3130,18 @@ function telaFormularioCarro(carro) {
     try {
       const urlsNovas = [];
       for (let i = 0; i < arquivosNovos.length; i++) {
-        const arquivo = arquivosNovos[i].arquivo;
+        let arquivo;
+        try {
+          arquivo = await recomprimirFoto(arquivosNovos[i].arquivo);
+        } catch (e) {
+          throw new Error('Não conseguimos processar uma das fotos. Envie JPG, PNG ou WebP.');
+        }
+        if (arquivo.size > 5 * 1024 * 1024)
+          throw new Error('Uma das fotos ficou grande demais após o processamento. Envie uma foto menor.');
         const nomeSeguro = arquivo.name.toLowerCase().replace(/[^a-z0-9.]+/g, '-').slice(-60);
         const caminho = usuario.id + '/' + Date.now() + '-' + i + '-' + nomeSeguro;
         const { error: erroUpload } = await sb.storage.from('fotos-carros')
-          .upload(caminho, arquivo, { upsert: false });
+          .upload(caminho, arquivo, { upsert: false, contentType: 'image/jpeg' });
         if (erroUpload) throw erroUpload;
         const { data: publico } = sb.storage.from('fotos-carros').getPublicUrl(caminho);
         urlsNovas.push(publico.publicUrl);
@@ -3108,8 +3250,8 @@ function paginasInstitucionais() { return {
     '<h2>Dados que coletamos</h2><ul>' +
     '<li><strong>Cadastro:</strong> nome completo, gênero (opcional), data de nascimento, endereço, celular/WhatsApp, e-mail e senha (guardada como resumo criptográfico pelo serviço de autenticação, nunca em texto puro).</li>' +
     '<li><strong>CPF:</strong> usamos o CPF apenas para conferir os dígitos verificadores e evitar contas duplicadas. ' +
-    'Não gravamos o CPF completo: guardamos somente a versão mascarada (ex.: ***.456.***-**) e um resumo ' +
-    'criptográfico (hash) irreversível.</li>' +
+    'Ele é enviado uma única vez ao nosso servidor para gerar um código de conferência com segredo (HMAC); ' +
+    'não gravamos o CPF completo: guardamos somente a versão mascarada (ex.: ***.456.***-**) e esse código.</li>' +
     '<li><strong>Perfil e anúncios:</strong> Instagram (se você informar), dados e fotos dos veículos anunciados, ' +
     'cidade/UF e WhatsApp de contato do vendedor.</li>' +
     '<li><strong>Uso da plataforma:</strong> favoritos, carros vistos recentemente e interesses enviados/recebidos.</li>' +

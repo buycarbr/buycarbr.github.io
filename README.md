@@ -55,8 +55,11 @@ Versão de produção, instalável como PWA (site instalável) e hospedada no Gi
 - Instalável como PWA; sem conexão, mostra o app em cache e pede para
   tentar de novo (os carros vêm sempre da rede)
 
-O CPF completo nunca é gravado: o banco guarda só a versão mascarada e um
-resumo criptográfico (hash) para evitar contas duplicadas.
+O CPF completo nunca é gravado: ele é enviado uma única vez à Edge
+Function `cpf-hash`, que devolve só a versão mascarada e um HMAC com
+segredo do servidor (formato versionado `v2:...`) para evitar contas
+duplicadas. Hashes legados continuam reconhecidos na conferência de
+duplicidade.
 
 ## Configuração
 
@@ -72,18 +75,27 @@ resumo criptográfico (hash) para evitar contas duplicadas.
    credenciais OAuth no Google Cloud, ative o provedor Google no Supabase
    Auth e execute `supabase/google.sql` no SQL Editor (trigger lê o nome
    dos metadados do Google; idempotente). Execute também
-   `supabase/cadastro-completo.sql` e `supabase/revisao-geral.sql`
-   (papéis no banco, interesses com consentimento e view pública de
-   vendedores; colunas de endereço/telefone no
-   perfil, especificações do veículo, consentimento de contato nos
-   interesses e especificações da vitrine inicial; idempotente).
+   `supabase/cadastro-completo.sql`, `supabase/revisao-geral.sql` e
+   `supabase/seguranca-v40.sql` (papéis no banco, interesses com
+   consentimento e anti-spam, view pública de vendedores, colunas de
+   endereço/telefone no perfil, especificações do veículo e da vitrine
+   inicial, campos sensíveis protegidos, URLs de fotos restritas e
+   trava contra zero admins; idempotentes).
 4. Publique a Edge Function de administração (a chave `service_role` é
    injetada automaticamente no ambiente da função; nenhum segredo manual):
 
    ```bash
-   supabase functions deploy admin --project-ref <ref-do-projeto>
-   supabase functions deploy excluir-minha-conta --project-ref <ref-do-projeto>
+   supabase secrets set CPF_HMAC_SECRET=<segredo-aleatorio-longo> --project-ref <ref-do-projeto>
+   supabase functions deploy cpf-hash --project-ref <ref-do-projeto> --use-api --no-verify-jwt
+   supabase functions deploy admin --project-ref <ref-do-projeto> --use-api
+   supabase functions deploy excluir-minha-conta --project-ref <ref-do-projeto> --use-api
    ```
+
+   A `cpf-hash` é chamada antes do cadastro (sem sessão), por isso o
+   `--no-verify-jwt` (também versionado em `supabase/config.toml`); a
+   proteção dela é validação do CPF, CORS da origem oficial, HMAC com
+   segredo e limite de tentativas no banco. Nunca coloque o valor de
+   `CPF_HMAC_SECRET` no repositório.
 
 5. Depois que o administrador criar a conta pelo site, marque-o como admin
    no SQL Editor do Supabase:
@@ -100,9 +112,51 @@ Sem a configuração preenchida, o site mostra uma tela elegante de
 
 Site estático: `index.html`, `styles.css`, `config.js`, `app.js`,
 `manifest.webmanifest`, `sw.js` (service worker) e `offline.html`.
-A biblioteca do Supabase é carregada do CDN oficial
-(`@supabase/supabase-js@2` via jsDelivr).
+A biblioteca do Supabase é hospedada no próprio repositório, com versão
+fixada (`vendor/supabase-js-2.121.0.js`, licença em
+`vendor/LICENSE.supabase-js`), e a página traz uma CSP restritiva
+(Supabase, ViaCEP e assets locais). O precache do service worker guarda
+só o shell essencial; fotos e logos entram no cache sob demanda.
 
 Fotos da vitrine inicial e logotipos das marcas no filtro de busca
 (`assets/marcas/`): Wikimedia Commons, com autores e licenças em
 [CREDITOS.md](CREDITOS.md).
+
+
+## Segurança — configurações do painel e decisões registradas (v40)
+
+Configurações que vivem no painel do Supabase Auth (não são versionadas
+pelo repositório; conferir após qualquer troca de projeto):
+
+- **Senha mínima de 8 caracteres** em Authentication → Providers →
+  Email (o front já exige 8; o painel precisa acompanhar).
+- **Leaked password protection** (proteção contra senhas vazadas)
+  ativada, quando disponível no plano.
+- **Rate limits** de Auth revisados (cadastro, login, recuperação e
+  envio de e-mails) e confirmação de e-mail ligada.
+- **Captcha (pendente)**: ativar Turnstile/hCaptcha no Auth exige criar
+  conta no provedor do captcha e guardar as chaves; ficou documentado
+  como pendente por depender de conta de terceiro. Enquanto isso, o
+  anti-spam de interesses (máx. 10/24h por comprador, sem duplicar o
+  mesmo carro em 24h) e o limite da função `cpf-hash` já estão no banco.
+- SMTP próprio e domínio próprio continuam para a fase com CNPJ/domínio;
+  hoje vale o SMTP padrão do Supabase, com cota baixa.
+
+Decisões conscientes mantidas:
+
+- **M4 (enumeração de e-mail)**: a tela avisa quando o e-mail já tem
+  conta, para ninguém esperar confirmação que nunca chega. É uma troca
+  de UX conhecida; o conflito de CPF, em compensação, responde de forma
+  genérica.
+- **B1 (contato público)**: WhatsApp do anúncio e telefone de quem marcou
+  "mostrar meu contato" são públicos por desenho do canal de vendas.
+  Se aparecer spam/raspagem, revelar só após login/interesse.
+- **Fotos ilustrativas da vitrine**: permanecem enquanto as parcerias
+  para anúncios reais estão em andamento (decisão do João em
+  2026-12-28). Fotos novas enviadas pelo admin são recomprimidas no
+  aparelho (máx. 1600px, JPEG) e perdem EXIF/GPS antes do upload.
+- Ações destrutivas (excluir conta, banir, excluir usuário, redefinir
+  senha e mudar admin) exigem reautenticação no servidor: senha da
+  conta ou, para conta Google, digitar o próprio e-mail. Ativar
+  verificação em duas etapas na conta Google do admin e manter um
+  segundo admin de reserva continuam recomendados.

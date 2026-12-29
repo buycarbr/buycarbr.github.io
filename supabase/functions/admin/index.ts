@@ -25,7 +25,9 @@
 //     requisição, sem JWT de admin nada é executado.
 //   * Travas contra "trancar a porta por dentro": ninguém bane/exclui a si
 //     mesmo, ninguém redefine a própria senha por aqui, e nenhuma operação
-//     pode deixar o sistema com zero admins.
+//     pode deixar o sistema com zero admins (reserva transacional no banco).
+//   * Ações destrutivas/sensíveis exigem reautenticação: senha da conta
+//     (identidade e-mail/senha) ou digitar o próprio e-mail (conta Google).
 //   * Logs estruturados registram ação e IDs, nunca senha, CPF ou e-mail.
 //   * Erros inesperados viram 500 genérico em PT-BR; o detalhe fica só no
 //     log do servidor.
@@ -252,15 +254,109 @@ function nomeDoUsuario(
   return typeof meta === "string" && meta.trim() ? meta.trim() : null;
 }
 
-// Trava "último admin": bloqueia a operação se o alvo é admin e é o único.
-async function impedirSeUltimoAdmin(
-  service: ClienteSupabase,
+// ----------------------------------------------------------------------------
+// Reautenticação e reserva anti-zero-admin
+// ----------------------------------------------------------------------------
+async function exigirReautenticacao(ctx: Contexto) {
+  const temSenha = Array.isArray(ctx.chamador.identities) &&
+    ctx.chamador.identities.some((i) => i.provider === "email");
+  if (temSenha) {
+    const senha = ctx.corpo.confirmacao_senha;
+    if (!ctx.chamador.email || typeof senha !== "string" || !senha) {
+      throw new ErroHttp(
+        401,
+        "Confirme sua senha para continuar com esta ação.",
+      );
+    }
+    const { error } = await ctx.anon.auth.signInWithPassword({
+      email: ctx.chamador.email,
+      password: senha,
+    });
+    if (error) {
+      throw new ErroHttp(401, "Senha de confirmação incorreta.");
+    }
+    return;
+  }
+  const emailDigitado = typeof ctx.corpo.confirmacao_email === "string"
+    ? ctx.corpo.confirmacao_email.trim().toLowerCase()
+    : "";
+  if (!ctx.chamador.email ||
+      emailDigitado !== ctx.chamador.email.toLowerCase()) {
+    throw new ErroHttp(
+      401,
+      "Digite o e-mail da sua conta para confirmar esta ação.",
+    );
+  }
+}
+
+async function reservarOperacaoAdmin(
+  ctx: Contexto,
   alvoId: string,
-  mensagem: string,
+  operacao: string,
+): Promise<string> {
+  const { data, error } = await ctx.service.rpc("reservar_operacao_admin", {
+    p_alvo_id: alvoId,
+    p_operacao: operacao,
+  });
+  if (error) {
+    const m = String(error.message || "");
+    if (m.includes("ultimo_admin")) {
+      throw new ErroHttp(
+        400,
+        "Não é possível deixar o sistema sem administrador.",
+      );
+    }
+    if (m.includes("operacao_admin_em_andamento")) {
+      throw new ErroHttp(
+        409,
+        "Outra ação administrativa está em andamento. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+    throw error;
+  }
+  return String(data);
+}
+
+async function liberarOperacaoAdmin(ctx: Contexto, token: string) {
+  const { error } = await ctx.service.rpc("liberar_operacao_admin", {
+    p_token: token,
+  });
+  if (error) {
+    console.error(JSON.stringify({
+      evento: "admin.reserva.liberar_falha",
+    }));
+  }
+}
+
+// Apaga fotos recursivamente, paginando listagens (sem teto de 1000).
+async function apagarFotosDoUsuario(
+  service: ClienteSupabase,
+  usuarioId: string,
 ) {
-  const perfil = await buscarPerfil(service, alvoId);
-  if (perfil?.is_admin && (await contarAdmins(service)) <= 1) {
-    throw new ErroHttp(400, mensagem);
+  const pilha = [usuarioId];
+  while (pilha.length) {
+    const pasta = pilha.pop()!;
+    for (let offset = 0;; offset += 1000) {
+      const { data: itens, error } = await service.storage
+        .from("fotos-carros")
+        .list(pasta, { limit: 1000, offset });
+      if (error) throw error;
+      if (!itens?.length) break;
+      const arquivos: string[] = [];
+      for (const item of itens) {
+        const caminho = `${pasta}/${item.name}`;
+        // Pasta no Storage vem sem metadata/id; arquivo tem metadata.
+        if (!item.id && !item.metadata) pilha.push(caminho);
+        else arquivos.push(caminho);
+      }
+      for (let i = 0; i < arquivos.length; i += 1000) {
+        const { error: erroRemover } = await service.storage
+          .from("fotos-carros")
+          .remove(arquivos.slice(i, i + 1000));
+        if (erroRemover) throw erroRemover;
+      }
+      if (itens.length < 1000) break;
+    }
   }
 }
 
@@ -388,6 +484,7 @@ async function acaoListarUsuarios(ctx: Contexto) {
 // Ação: definir_admin
 // ----------------------------------------------------------------------------
 async function acaoDefinirAdmin(ctx: Contexto) {
+  await exigirReautenticacao(ctx);
   const usuarioId = exigirUsuarioId(ctx.corpo);
   const admin = ctx.corpo.admin;
   if (typeof admin !== "boolean") {
@@ -399,33 +496,33 @@ async function acaoDefinirAdmin(ctx: Contexto) {
   const alvo = await buscarUsuarioAuth(ctx.service, usuarioId);
   const perfilAtual = await buscarPerfil(ctx.service, usuarioId);
 
-  // Nunca deixar o sistema sem admin (inclui remover de si mesmo sendo o
-  // único). Se o alvo nem é admin, rebaixar é inofensivo.
-  if (!admin && perfilAtual?.is_admin) {
-    if ((await contarAdmins(ctx.service)) <= 1) {
+  // Nome de reserva para o caso de o perfil ainda não existir
+  // (perfis.nome é NOT NULL). A escrita e a trava anti-zero-admin
+  // acontecem numa transação só, em definir_admin_seguro (M7).
+  const nomeReserva = nomeDoUsuario(alvo, perfilAtual) ??
+    (alvo.email ? alvo.email.split("@")[0] : null) ??
+    "Usuário";
+  const { error } = await ctx.service.rpc("definir_admin_seguro", {
+    p_alvo_id: usuarioId,
+    p_admin: admin,
+    p_nome_reserva: nomeReserva,
+  });
+  if (error) {
+    const m = String(error.message || "");
+    if (m.includes("ultimo_admin")) {
       throw new ErroHttp(
         400,
         "Não é possível remover o último administrador do sistema.",
       );
     }
+    if (m.includes("operacao_admin_em_andamento")) {
+      throw new ErroHttp(
+        409,
+        "Outra ação administrativa está em andamento. Aguarde alguns instantes e tente de novo.",
+      );
+    }
+    throw error;
   }
-
-  // Upsert da linha de perfil. ATENÇÃO: perfis.nome é NOT NULL no schema,
-  // então uma linha mínima só com {id, is_admin} seria recusada pelo banco
-  // quando o perfil ainda não existe; por isso incluímos um nome de reserva
-  // (metadados do cadastro -> parte do e-mail -> "Usuário"), preservando o
-  // nome atual quando o perfil já existe. O trigger proteger_is_admin
-  // permite a mudança porque quem escreve é o service_role.
-  const nomeReserva = nomeDoUsuario(alvo, perfilAtual) ??
-    (alvo.email ? alvo.email.split("@")[0] : null) ??
-    "Usuário";
-  const { error } = await ctx.service
-    .from("perfis")
-    .upsert(
-      { id: usuarioId, nome: nomeReserva, is_admin: admin },
-      { onConflict: "id" },
-    );
-  if (error) throw error;
 
   registrar("admin.definir_admin", {
     chamador_id: ctx.chamador.id,
@@ -485,6 +582,7 @@ function mascararEmail(email: string): string {
 }
 
 async function acaoRedefinirSenha(ctx: Contexto) {
+  await exigirReautenticacao(ctx);
   const usuarioId = exigirUsuarioId(ctx.corpo);
   const modo = ctx.corpo.modo;
   if (modo !== "email" && modo !== "temporaria") {
@@ -539,27 +637,27 @@ async function acaoRedefinirSenha(ctx: Contexto) {
 // Ações: banir / desbanir
 // ----------------------------------------------------------------------------
 async function acaoBanirOuDesbanir(ctx: Contexto, banir: boolean) {
+  if (banir) await exigirReautenticacao(ctx);
   const usuarioId = exigirUsuarioId(ctx.corpo);
 
   if (banir && usuarioId === ctx.chamador.id) {
     throw new ErroHttp(400, "Você não pode banir a si mesmo.");
   }
   await buscarUsuarioAuth(ctx.service, usuarioId);
-  if (banir) {
-    await impedirSeUltimoAdmin(
-      ctx.service,
-      usuarioId,
-      "Não é possível banir o último administrador do sistema.",
-    );
+  const tokenReserva = banir
+    ? await reservarOperacaoAdmin(ctx, usuarioId, "banir")
+    : null;
+  try {
+    // ban_duration: "876000h" ≈ 100 anos (banimento permanente na prática);
+    // "none" remove o banimento. Usuário banido não consegue entrar, mas os
+    // dados e anúncios dele permanecem — para apagar tudo, use excluir_usuario.
+    const { error } = await ctx.service.auth.admin.updateUserById(usuarioId, {
+      ban_duration: banir ? "876000h" : "none",
+    });
+    if (error) throw error;
+  } finally {
+    if (tokenReserva) await liberarOperacaoAdmin(ctx, tokenReserva);
   }
-
-  // ban_duration: "876000h" ≈ 100 anos (banimento permanente na prática);
-  // "none" remove o banimento. Usuário banido não consegue entrar, mas os
-  // dados e anúncios dele permanecem — para apagar tudo, use excluir_usuario.
-  const { error } = await ctx.service.auth.admin.updateUserById(usuarioId, {
-    ban_duration: banir ? "876000h" : "none",
-  });
-  if (error) throw error;
 
   registrar(banir ? "admin.banir" : "admin.desbanir", {
     chamador_id: ctx.chamador.id,
@@ -572,24 +670,32 @@ async function acaoBanirOuDesbanir(ctx: Contexto, banir: boolean) {
 // Ação: excluir_usuario
 // ----------------------------------------------------------------------------
 async function acaoExcluirUsuario(ctx: Contexto) {
+  await exigirReautenticacao(ctx);
   const usuarioId = exigirUsuarioId(ctx.corpo);
 
   if (usuarioId === ctx.chamador.id) {
     throw new ErroHttp(400, "Você não pode excluir a própria conta por aqui.");
   }
   await buscarUsuarioAuth(ctx.service, usuarioId);
-  await impedirSeUltimoAdmin(
-    ctx.service,
+  const tokenReserva = await reservarOperacaoAdmin(
+    ctx,
     usuarioId,
-    "Não é possível excluir o último administrador do sistema.",
+    "excluir_usuario",
   );
+  try {
+    return await excluirUsuarioReservado(ctx, usuarioId);
+  } finally {
+    await liberarOperacaoAdmin(ctx, tokenReserva);
+  }
+}
+
+async function excluirUsuarioReservado(ctx: Contexto, usuarioId: string) {
 
   // Apaga os dados em ordem segura (filhos antes dos pais), mesmo havendo
   // ON DELETE CASCADE/SET NULL no schema: assim o comportamento é explícito
   // e não depende de cada FK. Se uma etapa falhar, a operação pode ser
   // repetida — os deletes já feitos viram no-op na nova tentativa.
-  // Limitação conhecida: as fotos no bucket "fotos-carros/<uid>/" não são
-  // apagadas aqui; remover pelo painel/Storage se necessário.
+  // Fotos do bucket também saem (listagem paginada/recursiva).
   const apagar = async (
     etapa: string,
     operacao: PromiseLike<{ error: unknown }>,
@@ -610,6 +716,14 @@ async function acaoExcluirUsuario(ctx: Contexto) {
       );
     }
   };
+
+  // 0) Fotos no Storage (idempotente: repetir a exclusão é seguro).
+  await apagar(
+    "fotos",
+    apagarFotosDoUsuario(ctx.service, usuarioId)
+      .then(() => ({ error: null }))
+      .catch((error) => ({ error })),
+  );
 
   // 1) Interesses que o alvo fez como comprador.
   await apagar(
