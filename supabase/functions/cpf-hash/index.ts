@@ -86,8 +86,14 @@ function tokensNome(nome: string): string[] {
      (inicial): "João Barbosa" e "João V. Barbosa" conferem para
      "João Víctor Fróes Faria Barbosa"; já outra pessoa da mesma
      família, com os mesmos sobrenomes, não confere. */
+const SUFIXOS = new Set(["FILHO", "FILHA", "JUNIOR", "NETO", "NETA",
+  "SOBRINHO", "SOBRINHA", "SEGUNDO", "TERCEIRO"]);
 function nomesConferem(informado: string, titular: string): boolean {
-  const a = tokensNome(informado), b = tokensNome(titular);
+  let a = tokensNome(informado), b = tokensNome(titular);
+  // Sufixo geracional omitido de um lado não barra o titular:
+  // "João Silva" confere com "João Silva Filho" (e vice-versa).
+  if (a.length > 2 && SUFIXOS.has(a[a.length - 1])) a = a.slice(0, -1);
+  if (b.length > 2 && SUFIXOS.has(b[b.length - 1])) b = b.slice(0, -1);
   if (a.length < 2 || b.length < 2) return false;
   if (a[0] !== b[0]) return false;
   if (a[a.length - 1] !== b[b.length - 1]) return false;
@@ -103,11 +109,15 @@ function nomesConferem(informado: string, titular: string): boolean {
 }
 function nascimentoIso(valor: unknown): string | null {
   const v = String(valor ?? "").trim();
-  let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
-  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
-  return null;
+  let m = v.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ].*)?$/);
+  const iso = m ? `${m[1]}-${m[2]}-${m[3]}`
+    : (m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})$/))
+    ? `${m[3]}-${m[2]}-${m[1]}` : null;
+  if (!iso) return null;
+  // Data precisa existir no calendário (31/02 não vale).
+  const d = new Date(iso + "T12:00:00Z");
+  return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso
+    ? iso : null;
 }
 type Conferencia = "confere" | "nao_confere_nome" |
   "nao_confere_nascimento" | "indisponivel";

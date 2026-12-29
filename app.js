@@ -240,9 +240,12 @@ async function obterCpfDoServidor(digitos, nome, nascimento) {
   digitos = String(digitos).replace(/\D/g, '');
   const chave = chaveConferencia(digitos, nome, nascimento);
   let data = cacheConferenciaCpf.get(chave);
-  if (!data || data.confere === false) {
+  if (!data) {
     data = await chamarCpfHash(digitos, nome, nascimento);
-    cacheConferenciaCpf.set(chave, data);
+    // Só resultado definitivo entra no cache: "indisponivel" pode ser
+    // falha transitória/cota e o envio final deve reconferir.
+    if (data && data.confere !== 'indisponivel')
+      cacheConferenciaCpf.set(chave, data);
   }
   if (data && data.confere === false)
     throw new Error(data.motivo === 'nascimento'
@@ -313,7 +316,8 @@ function ligarConferenciaCpf(nomeEl, cpfEl, nascEl) {
       aplicar('conferindo', 'Conferindo…');
       try { data = await chamarCpfHash(digitos, nome, nascimento); }
       catch (e) { data = { confere: 'indisponivel' }; }
-      cacheConferenciaCpf.set(chave, data);
+      if (data && data.confere !== 'indisponivel')
+        cacheConferenciaCpf.set(chave, data);
       if (minha !== sequencia) return; // campo mudou durante a consulta
       if (chaveConferencia(cpfEl.value.replace(/\D/g, ''),
           nomeEl.value.trim().replace(/\s+/g, ' '),
@@ -1074,7 +1078,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=43" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=44" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
