@@ -158,6 +158,7 @@ function traduzErro(erro) {
   if (m.includes('rate limit') || m.includes('too many requests') || m.includes('over_email_send_rate_limit'))
     return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
   if (m.includes('invalid email') || m.includes('unable to validate email')) return 'E-mail inválido. Confira o endereço digitado.';
+  if (m.includes('não conferem com o cpf')) return 'Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.';
   if (m.includes('duplicate key') || m.includes('unique constraint') || m.includes('cpf'))
     return 'Este CPF ou e-mail já pode estar cadastrado. Tente entrar ou recuperar sua senha.';
   if (m.includes('access_denied') || m.includes('access denied') || m.includes('user cancelled') || m.includes('user canceled'))
@@ -201,11 +202,19 @@ function mascaraCpf(v) {
   return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
 }
 /* O CPF é enviado uma única vez à Edge Function cpf-hash, que devolve
-   só a máscara e um HMAC com segredo do servidor (formato v2). O CPF
-   completo não é gravado em tabela, metadado ou log. */
-async function obterCpfDoServidor(digitos) {
+   só a máscara e um HMAC com segredo do servidor (formato v2). Com a
+   conferência cadastral ligada no servidor, nome e nascimento vão
+   junto para cruzar com o titular do CPF; se não conferir, o cadastro
+   para aqui, sem revelar qual campo divergiu. Se a conferência estiver
+   indisponível (sem chave/cota), segue só pelo cálculo. O CPF completo
+   não é gravado em tabela, metadado ou log. */
+async function obterCpfDoServidor(digitos, nome, nascimento) {
   const { data, error } = await sb.functions.invoke('cpf-hash', {
-    body: { cpf: String(digitos).replace(/\D/g, '') }
+    body: {
+      cpf: String(digitos).replace(/\D/g, ''),
+      nome: nome || '',
+      nascimento: nascimento || ''
+    }
   });
   if (error) {
     let mensagem = data && data.erro;
@@ -218,6 +227,8 @@ async function obterCpfDoServidor(digitos) {
     throw new Error(mensagem ||
       'Não conseguimos validar o CPF agora. Tente novamente em instantes.');
   }
+  if (data && data.confere === false)
+    throw new Error('Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.');
   if (!data || !/^v2:[0-9a-f]{64}$/.test(data.cpf_hash || '') || !data.cpf_mascarado)
     throw new Error('Não conseguimos validar o CPF agora. Tente novamente em instantes.');
   return { cpf_hash: data.cpf_hash, cpf_mascarado: data.cpf_mascarado };
@@ -944,7 +955,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=40" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=41" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1652,7 +1663,7 @@ function pedirCadastroRapido(acao) {
         options: {
           data: {
             nome,
-            ...(await obterCpfDoServidor(cpf)),
+            ...(await obterCpfDoServidor(cpf, nome, nasc)),
             nascimento: nasc,
             consentimento: 'true',
             telefone
@@ -1824,7 +1835,9 @@ function telaCompletarCadastro() {
       consentimento_lgpd_em: (perfil && perfil.consentimento_lgpd_em) || new Date().toISOString()
     });
     if (!jaTemCpf) {
-      Object.assign(dados, await obterCpfDoServidor(leitura.cpfDigitos));
+      try {
+        Object.assign(dados, await obterCpfDoServidor(leitura.cpfDigitos, dados.nome, dados.nascimento));
+      } catch (e) { erro.textContent = traduzErro(e); return; }
     }
     const btn = e.target.querySelector('button[type=submit]');
     btn.disabled = true; btn.textContent = 'Salvando...';
@@ -1952,7 +1965,7 @@ function telaLogin(abaInicial) {
         options: {
           data: {
             nome: dados.nome,
-            ...(await obterCpfDoServidor(leitura.cpfDigitos)),
+            ...(await obterCpfDoServidor(leitura.cpfDigitos, dados.nome, dados.nascimento)),
             nascimento: dados.nascimento,
             consentimento: 'true',
             genero: dados.genero || '',
@@ -2195,7 +2208,9 @@ function telaConta() {
     if (leitura.erro) { erro.textContent = leitura.erro; return; }
     const dados = Object.assign({}, leitura.dados);
     if (!jaTemCpf && leitura.cpfDigitos) {
-      Object.assign(dados, await obterCpfDoServidor(leitura.cpfDigitos));
+      try {
+        Object.assign(dados, await obterCpfDoServidor(leitura.cpfDigitos, dados.nome, dados.nascimento));
+      } catch (e) { erro.textContent = traduzErro(e); return; }
       if (!dados.consentimento_lgpd_em && !(perfil && perfil.consentimento_lgpd_em))
         dados.consentimento_lgpd_em = new Date().toISOString();
     }
@@ -3249,7 +3264,9 @@ function paginasInstitucionais() { return {
     'para quê, com quem compartilha e quais são os seus direitos.</p>' +
     '<h2>Dados que coletamos</h2><ul>' +
     '<li><strong>Cadastro:</strong> nome completo, gênero (opcional), data de nascimento, endereço, celular/WhatsApp, e-mail e senha (guardada como resumo criptográfico pelo serviço de autenticação, nunca em texto puro).</li>' +
-    '<li><strong>CPF:</strong> usamos o CPF apenas para conferir os dígitos verificadores e evitar contas duplicadas. ' +
+    '<li><strong>CPF:</strong> usamos o CPF para conferir os dígitos verificadores, evitar contas duplicadas e, ' +
+    'quando a conferência cadastral estiver ativa, cruzar nome e data de nascimento com os dados do titular do CPF ' +
+    'em um serviço de consulta cadastral, só para confirmar que o CPF é seu. ' +
     'Ele é enviado uma única vez ao nosso servidor para gerar um código de conferência com segredo (HMAC); ' +
     'não gravamos o CPF completo: guardamos somente a versão mascarada (ex.: ***.456.***-**) e esse código.</li>' +
     '<li><strong>Perfil e anúncios:</strong> Instagram (se você informar), dados e fotos dos veículos anunciados, ' +
@@ -3264,7 +3281,7 @@ function paginasInstitucionais() { return {
     'Ao mostrar interesse em um carro, com a sua autorização expressa, seu nome, contato e mensagem são compartilhados com o vendedor daquele anúncio; ' +
     'ao falar pelo WhatsApp, a conversa acontece no WhatsApp, sob as regras daquela plataforma. ' +
     'Usamos provedores de infraestrutura (GitHub Pages para hospedagem, Supabase para banco de dados e autenticação, ' +
-    'ViaCEP para consulta de CEP e WhatsApp/Meta para as conversas), que tratam os dados apenas para operar o BUY CAR, ' +
+    'ViaCEP para consulta de CEP, serviço de conferência cadastral de CPF e WhatsApp/Meta para as conversas), que tratam os dados apenas para operar o BUY CAR, ' +
     'podendo haver transferência internacional conforme as políticas desses provedores. ' +
     'Administradores da plataforma acessam nome, e-mail, CPF mascarado e datas de cadastro/acesso para gerenciar contas e anúncios. ' +
     'Não comercializamos seus dados pessoais.</p>' +
@@ -3278,7 +3295,7 @@ function paginasInstitucionais() { return {
     (linkWhatsAppGeral('Olá! Quero exercer meus direitos sobre meus dados no BUY CAR (LGPD).')
       ? '<a href="' + linkWhatsAppGeral('Olá! Quero exercer meus direitos sobre meus dados no BUY CAR (LGPD).') + '" target="_blank" rel="noopener">WhatsApp da equipe BUY CAR</a>'
       : 'WhatsApp da equipe BUY CAR') +
-    '.</p><p class="nota">Política vigente desde 27 de dezembro de 2026.</p>'],
+    '.</p><p class="nota">Política vigente desde 28 de dezembro de 2026.</p>'],
   termos: ['Termos de uso',
     '<p>Ao usar o BUY CAR, você concorda com estes termos.</p>' +
     '<h2>O que é o BUY CAR</h2><p>O BUY CAR é um marketplace automotivo: os carros da vitrine são cadastrados pela ' +

@@ -6,6 +6,12 @@
 // existirem perfis antigos; conflito devolve resposta genérica.
 // Deploy: supabase functions deploy cpf-hash --no-verify-jwt
 // Segredo obrigatório: CPF_HMAC_SECRET (supabase secrets set).
+// Conferência cadastral opcional (v41): se CPFHUB_API_KEY estiver
+// configurado, exige nome + nascimento, consulta a CPFHub.io
+// (plano gratuito, 50/mês) e só entrega o hash se conferir. Sem a
+// chave, com cota estourada ou erro, responde "indisponivel" e o
+// cadastro segue só pelo cálculo. Nome/nascimento do titular nunca
+// são devolvidos ao cliente nem logados; idem o CPF completo.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const ORIGEM_PERMITIDA = "https://buycarbr.github.io";
@@ -63,6 +69,72 @@ async function sha256Hex(texto: string): Promise<string> {
   );
 }
 
+/* ---------- conferência cadastral (CPFHub.io, opcional) ---------- */
+const PARTICULAS = new Set(["DE", "DA", "DO", "DAS", "DOS", "E"]);
+function tokensNome(nome: string): string[] {
+  return nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase().replace(/[^A-Z ]/g, " ").split(/\s+/)
+    .filter((t) => t && !PARTICULAS.has(t));
+}
+/* Tolerância: nome do meio omitido/abreviado (inicial) e ordem trocada.
+   Confere se pelo menos 2 partes casam e todas as partes do nome mais
+   curto casam com alguma parte do outro. */
+function nomesConferem(informado: string, titular: string): boolean {
+  const a = tokensNome(informado), b = tokensNome(titular);
+  if (a.length < 2 || b.length < 2) return false;
+  const usados = new Set<number>();
+  let casados = 0;
+  for (const t of a) {
+    const i = b.findIndex((u, idx) => !usados.has(idx) &&
+      (u === t || (t.length === 1 && u.startsWith(t)) ||
+       (u.length === 1 && t.startsWith(u))));
+    if (i >= 0) { usados.add(i); casados++; }
+  }
+  return casados >= 2 && casados >= Math.min(a.length, b.length);
+}
+function nascimentoIso(valor: unknown): string | null {
+  const v = String(valor ?? "").trim();
+  let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m = v.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return null;
+}
+type Conferencia = "confere" | "nao_confere" | "indisponivel";
+async function conferirTitular(
+  chave: string, digitos: string, nome: string, nascimento: string,
+): Promise<Conferencia> {
+  try {
+    const resp = await fetch(`https://api.cpfhub.io/cpf/${digitos}`, {
+      headers: { "x-api-key": chave, "Accept": "application/json" },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (resp.status === 404) return "nao_confere";
+    if (!resp.ok) {
+      // 401/403 chave, 402/429 cota: cadastro segue pelo cálculo.
+      console.error(JSON.stringify(
+        { evento: "cpfhub_indisponivel", status: resp.status }));
+      return "indisponivel";
+    }
+    const dados = await resp.json().catch(() => null) as
+      Record<string, unknown> | null;
+    const titular = dados?.name ?? dados?.nome ??
+      (dados?.data as Record<string, unknown> | undefined)?.name;
+    const nascTitular = nascimentoIso(dados?.birthDate ??
+      dados?.data_nascimento ??
+      (dados?.data as Record<string, unknown> | undefined)?.birthDate);
+    if (typeof titular !== "string" || !nascTitular) {
+      console.error(JSON.stringify({ evento: "cpfhub_resposta_inesperada" }));
+      return "indisponivel";
+    }
+    return nomesConferem(nome, titular) && nascTitular === nascimento
+      ? "confere" : "nao_confere";
+  } catch {
+    console.error(JSON.stringify({ evento: "cpfhub_indisponivel", status: 0 }));
+    return "indisponivel";
+  }
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: cors(req) });
   if (req.method !== "POST") return json(req, { erro: "Método não permitido." }, 405);
@@ -90,6 +162,16 @@ Deno.serve(async (req: Request) => {
   const digitos = String(corpo.cpf ?? "").replace(/\D/g, "");
   if (!cpfValido(digitos)) {
     return json(req, { erro: "CPF inválido. Confira os números digitados." }, 400);
+  }
+  const nome = String(corpo.nome ?? "").trim().slice(0, 120);
+  const nascimento = nascimentoIso(corpo.nascimento);
+  const chaveCpfHub = Deno.env.get("CPFHUB_API_KEY");
+  if (chaveCpfHub && (tokensNome(nome).length < 2 || !nascimento)) {
+    // Com a conferência ligada, nome+nascimento são obrigatórios:
+    // sem isso daria para pular a conferência omitindo os campos.
+    return json(req, {
+      erro: "Informe nome completo e data de nascimento para conferir o CPF.",
+    }, 400);
   }
 
   const service = createClient(url, serviceKey, {
@@ -144,7 +226,18 @@ Deno.serve(async (req: Request) => {
     return json(req, { erro: ERRO_GENERICO }, 409);
   }
 
+  let confere: boolean | "indisponivel" = "indisponivel";
+  if (chaveCpfHub && nascimento) {
+    const resultado = await conferirTitular(
+      chaveCpfHub, digitos, nome, nascimento);
+    if (resultado === "nao_confere") {
+      // Sem hash: o cadastro não anda. Não revela qual campo divergiu.
+      return json(req, { confere: false });
+    }
+    confere = resultado === "confere" ? true : "indisponivel";
+  }
   return json(req, {
+    confere,
     cpf_hash: hashV2,
     cpf_mascarado: "***." + digitos.slice(3, 6) + ".***-**",
   });

@@ -59,7 +59,10 @@ O CPF completo nunca é gravado: ele é enviado uma única vez à Edge
 Function `cpf-hash`, que devolve só a versão mascarada e um HMAC com
 segredo do servidor (formato versionado `v2:...`) para evitar contas
 duplicadas. Hashes legados continuam reconhecidos na conferência de
-duplicidade.
+duplicidade. Com a conferência cadastral ligada (ver abaixo), a função
+também cruza nome + data de nascimento com o titular do CPF antes de
+entregar o hash; se não conferir, o cadastro para sem revelar qual
+campo divergiu.
 
 ## Configuração
 
@@ -107,6 +110,38 @@ duplicidade.
 
 Sem a configuração preenchida, o site mostra uma tela elegante de
 “preparando a vitrine” em vez de quebrar.
+
+## Conferência cadastral de CPF (CPFHub.io, opcional — v41)
+
+Sem chave configurada, nada muda: o cadastro confere só os dígitos
+verificadores e a unicidade do CPF. Para ligar a conferência de
+titularidade (nome + nascimento × CPF) no plano gratuito da
+[CPFHub.io](https://www.cpfhub.io) — **50 consultas/mês**, sem cartão:
+
+1. Crie a conta gratuita em cpfhub.io e gere a chave de API no painel.
+2. Configure o segredo no Supabase (nunca no repositório nem no chat):
+
+   ```bash
+   supabase secrets set CPFHUB_API_KEY=<chave> --project-ref <ref-do-projeto>
+   ```
+
+3. Pronto: a função `cpf-hash` já está publicada e passa a exigir
+   nome + nascimento, consultar `GET https://api.cpfhub.io/cpf/{cpf}`
+   (header `x-api-key`) e só entregar o hash se conferir. Nome e
+   nascimento do titular nunca são devolvidos ao cliente nem logados.
+
+Comportamento: cota estourada, erro ou timeout da API ⇒ resposta
+`indisponivel` e o cadastro segue só pelo cálculo (registrado no log
+da função como `cpfhub_indisponivel`). CPF não encontrado ou dados
+divergentes ⇒ cadastro bloqueado com mensagem genérica. Para desligar,
+remova o segredo (`supabase secrets unset CPFHUB_API_KEY`).
+
+Limites honestos: é um serviço terceiro não-oficial (a origem dos
+dados não é a Receita Federal direto) e 50/mês é pouco — serve como
+camada extra no estágio atual. O caminho oficial, quando houver CNPJ
+e certificado digital, é o **Datavalid/Serpro** (validação cadastral
+paga por consulta, a partir de ~R$ 0,80 na primeira faixa), trocando
+só a consulta dentro da mesma função.
 
 ## Estrutura
 
