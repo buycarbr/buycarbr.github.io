@@ -427,3 +427,8 @@ body.banner-instalacao .fale-conosco{display:none!important}
   .skeleton-linha{animation:none}
   *{transition:none!important}
 }
+
+.cpf-status{margin:.35rem 0 0;font-size:.85rem;font-weight:600;min-height:1.1em}
+.cpf-status-conferindo{color:var(--texto2)}
+.cpf-status-erro{color:var(--erro)}
+.campo-invalido{border-color:var(--erro)!important;outline-color:var(--erro)}

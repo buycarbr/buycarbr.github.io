@@ -6,8 +6,10 @@
 // existirem perfis antigos; conflito devolve resposta genérica.
 // Deploy: supabase functions deploy cpf-hash --no-verify-jwt
 // Segredo obrigatório: CPF_HMAC_SECRET (supabase secrets set).
-// Conferência cadastral opcional (v41): se CPFHUB_API_KEY estiver
-// configurado, exige nome + nascimento, consulta a CPFHub.io
+// Conferência cadastral opcional (v41/v42): se CPFHUB_API_KEY estiver
+// configurado, exige nome (nascimento opcional: se vier, confere
+// também; sem ele, confere só o nome — usado na conferência ao vivo
+// do campo), consulta a CPFHub.io
 // (plano gratuito, 50/mês) e só entrega o hash se conferir. Sem a
 // chave, com cota estourada ou erro, responde "indisponivel" e o
 // cadastro segue só pelo cálculo. Nome/nascimento do titular nunca
@@ -100,16 +102,18 @@ function nascimentoIso(valor: unknown): string | null {
   if (m) return `${m[3]}-${m[2]}-${m[1]}`;
   return null;
 }
-type Conferencia = "confere" | "nao_confere" | "indisponivel";
+type Conferencia = "confere" | "nao_confere_nome" |
+  "nao_confere_nascimento" | "indisponivel";
 async function conferirTitular(
-  chave: string, digitos: string, nome: string, nascimento: string,
+  chave: string, digitos: string, nome: string,
+  nascimento: string | null,
 ): Promise<Conferencia> {
   try {
     const resp = await fetch(`https://api.cpfhub.io/cpf/${digitos}`, {
       headers: { "x-api-key": chave, "Accept": "application/json" },
       signal: AbortSignal.timeout(5000),
     });
-    if (resp.status === 404) return "nao_confere";
+    if (resp.status === 404) return "nao_confere_nome";
     if (!resp.ok) {
       // 401/403 chave, 402/429 cota: cadastro segue pelo cálculo.
       console.error(JSON.stringify(
@@ -123,12 +127,16 @@ async function conferirTitular(
     const nascTitular = nascimentoIso(dados?.birthDate ??
       dados?.data_nascimento ??
       (dados?.data as Record<string, unknown> | undefined)?.birthDate);
-    if (typeof titular !== "string" || !nascTitular) {
+    if (typeof titular !== "string") {
       console.error(JSON.stringify({ evento: "cpfhub_resposta_inesperada" }));
       return "indisponivel";
     }
-    return nomesConferem(nome, titular) && nascTitular === nascimento
-      ? "confere" : "nao_confere";
+    if (!nomesConferem(nome, titular)) return "nao_confere_nome";
+    if (nascimento) {
+      if (!nascTitular) return "indisponivel";
+      if (nascTitular !== nascimento) return "nao_confere_nascimento";
+    }
+    return "confere";
   } catch {
     console.error(JSON.stringify({ evento: "cpfhub_indisponivel", status: 0 }));
     return "indisponivel";
@@ -166,11 +174,12 @@ Deno.serve(async (req: Request) => {
   const nome = String(corpo.nome ?? "").trim().slice(0, 120);
   const nascimento = nascimentoIso(corpo.nascimento);
   const chaveCpfHub = Deno.env.get("CPFHUB_API_KEY");
-  if (chaveCpfHub && (tokensNome(nome).length < 2 || !nascimento)) {
-    // Com a conferência ligada, nome+nascimento são obrigatórios:
-    // sem isso daria para pular a conferência omitindo os campos.
+  if (chaveCpfHub && tokensNome(nome).length < 2) {
+    // Com a conferência ligada, o nome é obrigatório (nascimento é
+    // opcional na conferência ao vivo; no envio final o front sempre
+    // manda os dois). Sem nome daria para pular a conferência.
     return json(req, {
-      erro: "Informe nome completo e data de nascimento para conferir o CPF.",
+      erro: "Informe nome completo para conferir o CPF.",
     }, 400);
   }
 
@@ -227,12 +236,18 @@ Deno.serve(async (req: Request) => {
   }
 
   let confere: boolean | "indisponivel" = "indisponivel";
-  if (chaveCpfHub && nascimento) {
+  if (chaveCpfHub) {
     const resultado = await conferirTitular(
       chaveCpfHub, digitos, nome, nascimento);
-    if (resultado === "nao_confere") {
-      // Sem hash: o cadastro não anda. Não revela qual campo divergiu.
-      return json(req, { confere: false });
+    if (resultado === "nao_confere_nome" ||
+        resultado === "nao_confere_nascimento") {
+      // Sem hash: o cadastro não anda. O motivo permite a mensagem
+      // "o CPF não condiz com o nome" já no campo (pedido do João);
+      // nenhum dado do titular é devolvido.
+      return json(req, {
+        confere: false,
+        motivo: resultado === "nao_confere_nome" ? "nome" : "nascimento",
+      });
     }
     confere = resultado === "confere" ? true : "indisponivel";
   }

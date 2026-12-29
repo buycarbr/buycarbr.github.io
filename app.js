@@ -208,7 +208,14 @@ function mascaraCpf(v) {
    para aqui, sem revelar qual campo divergiu. Se a conferência estiver
    indisponível (sem chave/cota), segue só pelo cálculo. O CPF completo
    não é gravado em tabela, metadado ou log. */
-async function obterCpfDoServidor(digitos, nome, nascimento) {
+/* Cache da conferência por nome+CPF+nascimento (sessão): a conferência
+   ao vivo no campo e a final no envio reaproveitam o resultado, para
+   não gastar duas consultas da cota gratuita (50/mês). */
+const cacheConferenciaCpf = new Map();
+const chaveConferencia = (digitos, nome, nascimento) =>
+  digitos + '|' + String(nome || '').trim().toLowerCase().replace(/\s+/g, ' ') +
+  '|' + (nascimento || '');
+async function chamarCpfHash(digitos, nome, nascimento) {
   const { data, error } = await sb.functions.invoke('cpf-hash', {
     body: {
       cpf: String(digitos).replace(/\D/g, ''),
@@ -227,11 +234,99 @@ async function obterCpfDoServidor(digitos, nome, nascimento) {
     throw new Error(mensagem ||
       'Não conseguimos validar o CPF agora. Tente novamente em instantes.');
   }
+  return data;
+}
+async function obterCpfDoServidor(digitos, nome, nascimento) {
+  digitos = String(digitos).replace(/\D/g, '');
+  const chave = chaveConferencia(digitos, nome, nascimento);
+  let data = cacheConferenciaCpf.get(chave);
+  if (!data || data.confere === false) {
+    data = await chamarCpfHash(digitos, nome, nascimento);
+    cacheConferenciaCpf.set(chave, data);
+  }
   if (data && data.confere === false)
     throw new Error('Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.');
   if (!data || !/^v2:[0-9a-f]{64}$/.test(data.cpf_hash || '') || !data.cpf_mascarado)
     throw new Error('Não conseguimos validar o CPF agora. Tente novamente em instantes.');
   return { cpf_hash: data.cpf_hash, cpf_mascarado: data.cpf_mascarado };
+}
+
+/* Conferência ao vivo nome × CPF no campo (v42): com CPF completo e
+   válido + nome completo, consulta o servidor com debounce e cache.
+   Divergência barra já no campo ("O CPF não condiz com o nome
+   informado.") e desabilita o envio; indisponível não trava (segue o
+   check dos dígitos). Nunca consulta a cada tecla. */
+function ligarConferenciaCpf(nomeEl, cpfEl, nascEl) {
+  if (!nomeEl || !cpfEl || cpfEl.dataset.conferenciaLigada) return;
+  cpfEl.dataset.conferenciaLigada = '1';
+  const campo = cpfEl.closest('.campo');
+  const check = campo && campo.querySelector('.check-verde');
+  const status = document.createElement('p');
+  status.className = 'cpf-status';
+  status.setAttribute('aria-live', 'polite');
+  cpfEl.insertAdjacentElement('afterend', status);
+  const form = cpfEl.closest('form');
+  let timer = null, sequencia = 0, bloqueado = false;
+  const botoesEnvio = () => form
+    ? [...form.querySelectorAll('button[type=submit]')] : [];
+  const aplicar = (estado, mensagem) => {
+    status.textContent = mensagem || '';
+    status.className = 'cpf-status' + (estado ? ' cpf-status-' + estado : '');
+    cpfEl.classList.toggle('campo-invalido', estado === 'erro');
+    if (check) check.hidden = estado === 'erro' || estado === 'conferindo' ||
+      !cpfValido(cpfEl.value);
+    const novoBloqueio = estado === 'erro' || estado === 'conferindo';
+    if (novoBloqueio !== bloqueado) {
+      bloqueado = novoBloqueio;
+      botoesEnvio().forEach(b => { b.disabled = bloqueado; });
+    }
+  };
+  const conferir = async () => {
+    const digitos = cpfEl.value.replace(/\D/g, '');
+    const nome = nomeEl.value.trim().replace(/\s+/g, ' ');
+    const nascimento = nascEl && nascEl.value ? nascEl.value : '';
+    if (!cpfValido(digitos) || nome.split(/\s+/).filter(Boolean).length < 2) {
+      aplicar('', ''); return;
+    }
+    const chave = chaveConferencia(digitos, nome, nascimento);
+    let data = cacheConferenciaCpf.get(chave);
+    if (!data) {
+      const minha = ++sequencia;
+      aplicar('conferindo', 'Conferindo…');
+      try { data = await chamarCpfHash(digitos, nome, nascimento); }
+      catch (e) { data = { confere: 'indisponivel' }; }
+      cacheConferenciaCpf.set(chave, data);
+      if (minha !== sequencia) return; // campo mudou durante a consulta
+      if (chaveConferencia(cpfEl.value.replace(/\D/g, ''),
+          nomeEl.value.trim().replace(/\s+/g, ' '),
+          nascEl && nascEl.value ? nascEl.value : '') !== chave) return;
+    }
+    if (data && data.confere === false) {
+      aplicar('erro', data.motivo === 'nome'
+        ? 'O CPF não condiz com o nome informado.'
+        : 'Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.');
+    } else {
+      aplicar('', ''); // confere ou indisponível: check dos dígitos segue
+    }
+  };
+  const agendar = () => {
+    clearTimeout(timer);
+    const digitos = cpfEl.value.replace(/\D/g, '');
+    const nomeOk = nomeEl.value.trim().split(/\s+/).filter(Boolean).length >= 2;
+    if (!cpfValido(digitos) || !nomeOk) { aplicar('', ''); return; }
+    const chave = chaveConferencia(digitos,
+      nomeEl.value.trim().replace(/\s+/g, ' '),
+      nascEl && nascEl.value ? nascEl.value : '');
+    if (cacheConferenciaCpf.has(chave)) { conferir(); return; }
+    aplicar('conferindo', 'Conferindo…');
+    timer = setTimeout(conferir, 600);
+  };
+  [nomeEl, cpfEl, nascEl].forEach(el => {
+    if (!el) return;
+    el.addEventListener('input', agendar);
+    el.addEventListener('change', agendar);
+  });
+  agendar();
 }
 
 /* Telefone/WhatsApp: máscara (11) 98765-4321, guardado só com dígitos (DDD + número). */
@@ -410,6 +505,8 @@ function ligarCamposCadastro(p) {
   });
   const cpf = document.getElementById(p + '-cpf');
   if (cpf) cpf.addEventListener('input', e => { e.target.value = mascaraCpf(e.target.value); });
+  ligarConferenciaCpf(document.getElementById(p + '-nome'), cpf,
+    document.getElementById(p + '-nasc'));
   const celular = document.getElementById(p + '-celular');
   if (celular) celular.addEventListener('input', e => { e.target.value = mascaraTelefone(e.target.value); });
   const cep = document.getElementById(p + '-cep');
@@ -955,7 +1052,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=41" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=42" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1598,6 +1695,7 @@ function pedirCadastroRapido(acao) {
     el.addEventListener('input', atualizar);
   });
   $('#rap-cpf').addEventListener('input', e => { e.target.value = mascaraCpf(e.target.value); });
+  ligarConferenciaCpf($('#rap-nome'), $('#rap-cpf'), $('#rap-nasc'));
   $('#rap-celular').addEventListener('input', e => { e.target.value = mascaraTelefone(e.target.value); });
   const consentimentosOk = () => {
     const erro = $('#rap-erro');
