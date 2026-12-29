@@ -245,22 +245,35 @@ async function obterCpfDoServidor(digitos, nome, nascimento) {
     cacheConferenciaCpf.set(chave, data);
   }
   if (data && data.confere === false)
-    throw new Error('Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.');
+    throw new Error(data.motivo === 'nascimento'
+      ? 'A data de nascimento não condiz com o CPF informado.'
+      : data.motivo === 'nome'
+        ? 'O CPF não condiz com o nome informado.'
+        : 'Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.');
   if (!data || !/^v2:[0-9a-f]{64}$/.test(data.cpf_hash || '') || !data.cpf_mascarado)
     throw new Error('Não conseguimos validar o CPF agora. Tente novamente em instantes.');
   return { cpf_hash: data.cpf_hash, cpf_mascarado: data.cpf_mascarado };
 }
 
-/* Conferência ao vivo nome × CPF no campo (v42): com CPF completo e
-   válido + nome completo, consulta o servidor com debounce e cache.
-   Divergência barra já no campo ("O CPF não condiz com o nome
-   informado.") e desabilita o envio; indisponível não trava (segue o
-   check dos dígitos). Nunca consulta a cada tecla. */
+/* Conferência ao vivo nome × CPF × nascimento no campo (v42/v43):
+   com CPF completo e válido + nome completo, consulta o servidor com
+   debounce e cache, enviando também o nascimento sempre que ele
+   estiver preenchido e válido, e revalidando ao mudá-lo. O cache é
+   por nome+CPF+nascimento: resultado sem nascimento nunca vale para
+   o par com nascimento, nem o contrário. Divergência barra já no
+   campo ("O CPF não condiz com o nome informado." / "A data de
+   nascimento não condiz com o CPF informado.") e desabilita o envio;
+   indisponível não trava (segue o check dos dígitos). Nunca consulta
+   a cada tecla. */
 function ligarConferenciaCpf(nomeEl, cpfEl, nascEl) {
   if (!nomeEl || !cpfEl || cpfEl.dataset.conferenciaLigada) return;
   cpfEl.dataset.conferenciaLigada = '1';
   const campo = cpfEl.closest('.campo');
   const check = campo && campo.querySelector('.check-verde');
+  const campoNasc = nascEl && nascEl.closest('.campo');
+  const checkNasc = campoNasc && campoNasc.querySelector('.check-verde');
+  const nascimentoValido = () => nascEl && maiorDeIdade(nascEl.value)
+    ? nascEl.value : '';
   const status = document.createElement('p');
   status.className = 'cpf-status';
   status.setAttribute('aria-live', 'polite');
@@ -269,12 +282,17 @@ function ligarConferenciaCpf(nomeEl, cpfEl, nascEl) {
   let timer = null, sequencia = 0, bloqueado = false;
   const botoesEnvio = () => form
     ? [...form.querySelectorAll('button[type=submit]')] : [];
-  const aplicar = (estado, mensagem) => {
+  const aplicar = (estado, mensagem, motivo) => {
     status.textContent = mensagem || '';
     status.className = 'cpf-status' + (estado ? ' cpf-status-' + estado : '');
     cpfEl.classList.toggle('campo-invalido', estado === 'erro');
     if (check) check.hidden = estado === 'erro' || estado === 'conferindo' ||
       !cpfValido(cpfEl.value);
+    if (nascEl) {
+      const nascErro = estado === 'erro' && motivo === 'nascimento';
+      nascEl.classList.toggle('campo-invalido', nascErro);
+      if (checkNasc) checkNasc.hidden = nascErro || !maiorDeIdade(nascEl.value);
+    }
     const novoBloqueio = estado === 'erro' || estado === 'conferindo';
     if (novoBloqueio !== bloqueado) {
       bloqueado = novoBloqueio;
@@ -284,7 +302,7 @@ function ligarConferenciaCpf(nomeEl, cpfEl, nascEl) {
   const conferir = async () => {
     const digitos = cpfEl.value.replace(/\D/g, '');
     const nome = nomeEl.value.trim().replace(/\s+/g, ' ');
-    const nascimento = nascEl && nascEl.value ? nascEl.value : '';
+    const nascimento = nascimentoValido();
     if (!cpfValido(digitos) || nome.split(/\s+/).filter(Boolean).length < 2) {
       aplicar('', ''); return;
     }
@@ -299,24 +317,28 @@ function ligarConferenciaCpf(nomeEl, cpfEl, nascEl) {
       if (minha !== sequencia) return; // campo mudou durante a consulta
       if (chaveConferencia(cpfEl.value.replace(/\D/g, ''),
           nomeEl.value.trim().replace(/\s+/g, ' '),
-          nascEl && nascEl.value ? nascEl.value : '') !== chave) return;
+          nascimentoValido()) !== chave) return;
     }
     if (data && data.confere === false) {
       aplicar('erro', data.motivo === 'nome'
         ? 'O CPF não condiz com o nome informado.'
-        : 'Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.');
+        : data.motivo === 'nascimento'
+          ? 'A data de nascimento não condiz com o CPF informado.'
+          : 'Os dados não conferem com o CPF informado. Confira nome, nascimento e CPF.',
+        data.motivo);
     } else {
       aplicar('', ''); // confere ou indisponível: check dos dígitos segue
     }
   };
   const agendar = () => {
+    sequencia++; // invalida consulta em voo de um estado anterior dos campos
     clearTimeout(timer);
     const digitos = cpfEl.value.replace(/\D/g, '');
     const nomeOk = nomeEl.value.trim().split(/\s+/).filter(Boolean).length >= 2;
     if (!cpfValido(digitos) || !nomeOk) { aplicar('', ''); return; }
     const chave = chaveConferencia(digitos,
       nomeEl.value.trim().replace(/\s+/g, ' '),
-      nascEl && nascEl.value ? nascEl.value : '');
+      nascimentoValido());
     if (cacheConferenciaCpf.has(chave)) { conferir(); return; }
     aplicar('conferindo', 'Conferindo…');
     timer = setTimeout(conferir, 600);
@@ -1052,7 +1074,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=42" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=43" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
