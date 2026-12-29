@@ -78,12 +78,19 @@ function tokensNome(nome: string): string[] {
     .toUpperCase().replace(/[^A-Z ]/g, " ").split(/\s+/)
     .filter((t) => t && !PARTICULAS.has(t));
 }
-/* Tolerância: nome do meio omitido/abreviado (inicial) e ordem trocada.
-   Confere se pelo menos 2 partes casam e todas as partes do nome mais
-   curto casam com alguma parte do outro. */
+/* Comparação endurecida (v44): sobrenomes em comum NÃO bastam.
+   - Primeiro nome precisa casar exatamente (Maria ≠ João barra).
+   - Último sobrenome precisa casar exatamente.
+   - Pelo menos metade das partes significativas do nome digitado
+     precisa casar, com tolerância a nome do meio omitido/abreviado
+     (inicial): "João Barbosa" e "João V. Barbosa" conferem para
+     "João Víctor Fróes Faria Barbosa"; já outra pessoa da mesma
+     família, com os mesmos sobrenomes, não confere. */
 function nomesConferem(informado: string, titular: string): boolean {
   const a = tokensNome(informado), b = tokensNome(titular);
   if (a.length < 2 || b.length < 2) return false;
+  if (a[0] !== b[0]) return false;
+  if (a[a.length - 1] !== b[b.length - 1]) return false;
   const usados = new Set<number>();
   let casados = 0;
   for (const t of a) {
@@ -92,7 +99,7 @@ function nomesConferem(informado: string, titular: string): boolean {
        (u.length === 1 && t.startsWith(u))));
     if (i >= 0) { usados.add(i); casados++; }
   }
-  return casados >= 2 && casados >= Math.min(a.length, b.length);
+  return casados * 2 >= a.length;
 }
 function nascimentoIso(valor: unknown): string | null {
   const v = String(valor ?? "").trim();
