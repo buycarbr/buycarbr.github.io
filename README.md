@@ -10,7 +10,7 @@ e descubra carros disponíveis para compra.
 Versão de produção, instalável como PWA (site instalável) e hospedada no GitHub Pages, com backend no Supabase:
 
 - Vitrine pública de carros anunciados, com fotos, cidade/UF e destaques,
-  em tema claro neutro com azul-marinho e azul de ação, para transmitir credibilidade
+  em tema claro (cinza suave) com roxo escuro de destaque
 - **Navegar sem login**: visitante usa o seletor de orçamento, os filtros
   e abre os detalhes livremente; só ao favoritar ou mostrar interesse é
   pedido um **cadastro rápido**, com autorização expressa para o vendedor
