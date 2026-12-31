@@ -134,7 +134,7 @@ function htmlCarregando(texto) {
 function htmlErroCarga() {
   return '<div class="estado" role="alert"><h2>Não conseguimos carregar agora</h2>' +
     '<p>Verifique sua conexão e tente novamente em instantes.</p>' +
-    '<button class="btn btn-roxo" type="button" id="btn-tentar-de-novo">Tentar de novo</button></div>';
+    '<button class="btn btn-primario" type="button" id="btn-tentar-de-novo">Tentar de novo</button></div>';
 }
 function ligarTentarDeNovo() {
   const b = $('#btn-tentar-de-novo');
@@ -830,7 +830,7 @@ function cardCarro(c, orcamento) {
     '<p class="meta">' + [c.ano, kmFmt(c.km), c.cambio, c.combustivel].filter(Boolean).map(esc).join(' · ') +
     (local ? '<br>' + esc(local) : '') + '</p>' +
     '<p class="preco">' + brl(c.preco) + '</p>' +
-    '<div class="acoes"><a class="btn btn-roxo' + (ehAdmin() ? ' btn-admin-card' : '') + '" href="#/carro/' + c.id +
+    '<div class="acoes"><a class="btn btn-primario' + (ehAdmin() ? ' btn-admin-card' : '') + '" href="#/carro/' + c.id +
     '" aria-label="Ver detalhes de ' + esc(nomeCarro(c)) + '">Ver detalhes</a>' +
     (ehAdmin() ? ''
       : '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav +
@@ -955,7 +955,7 @@ function telaInicio() {
   } else if (!veiculos.length) {
     vitrine = '<div class="estado"><h2>Os primeiros carros estão a caminho</h2>' +
       '<p>Estamos preparando a vitrine com os primeiros carros. Volte em breve para conferir as novidades.</p>' +
-      '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
+      '<p><a class="btn btn-primario" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
       (ehAdmin() ? 'Gerenciar carros' : 'Encontrar meu carro') + '</a></p></div>';
   } else {
     if (ehAdmin()) {
@@ -983,7 +983,7 @@ function telaInicio() {
        simulador; o menu "Encontrar meu carro" segue como navegação. */
     (admin
       ? '<div class="acoes">' +
-        '<a class="btn btn-roxo btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
+        '<a class="btn btn-primario btn-grande" href="#vitrine">Ver carros disponíveis</a>' +
         '<a class="btn btn-grande" href="#/admin">Administração</a></div>'
       : '') +
     '</section>' +
@@ -1078,7 +1078,7 @@ const htmlCirculoMarca = marca => {
   const logo = logoMarca(marca);
   return logo
     ? '<span class="marca-circulo com-logo' + (LOGOS_ALTAS.has(logo) ? ' logo-alta' : '') + '" aria-hidden="true">' +
-      '<img src="assets/marcas/' + logo + '.png?v=45" alt="" loading="lazy"></span>'
+      '<img src="assets/marcas/' + logo + '.png?v=46" alt="" loading="lazy"></span>'
     : '<span class="marca-circulo" aria-hidden="true">' + esc(iniciaisMarca(marca)) + '</span>';
 };
 /* Estado dos filtros tem algum critério ativo? (ordenação não conta) */
@@ -1123,7 +1123,7 @@ function htmlPainelFiltros() {
     '" value="' + esc(valor) + '"' + (filtrosBusca[grupo].has(valor) ? ' checked' : '') +
     '><span>' + esc(rotulo) + '</span><span class="filtro-contagem">(' +
     Number(total).toLocaleString('pt-BR') + ')</span></label>';
-  return '<button class="btn btn-roxo btn-filtros-mobile" type="button" id="btn-filtros-mobile" aria-expanded="false" aria-controls="filtros-painel">Filtros</button>' +
+  return '<button class="btn btn-primario btn-filtros-mobile" type="button" id="btn-filtros-mobile" aria-expanded="false" aria-controls="filtros-painel">Filtros</button>' +
     '<aside class="filtros-painel" id="filtros-painel" aria-label="Filtros de busca">' +
     '<div class="filtros-topo"><h2>Filtros</h2>' +
     '<button class="btn btn-fantasma" type="button" id="limpar-filtros">Limpar filtros</button></div>' +
@@ -1347,7 +1347,7 @@ function telaDetalhe(id) {
   const c = veiculos.find(x => String(x.id) === String(id));
   if (!c) {
     app.innerHTML = '<h1>Carro não encontrado</h1><p>Este anúncio pode ter sido vendido ou pausado pelo vendedor.</p>' +
-      '<p><a class="btn btn-roxo" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
+      '<p><a class="btn btn-primario" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/buscar') + '">' +
       (ehAdmin() ? 'Gerenciar carros' : 'Ver carros disponíveis') + '</a></p>';
     return;
   }
@@ -1397,13 +1397,13 @@ function telaDetalhe(id) {
       : '') +
     '<div class="acoes">' +
     (ehAdmin()
-      ? '<a class="btn btn-roxo" href="#/admin?aba=carros">Gerenciar na Administração</a>' +
+      ? '<a class="btn btn-primario" href="#/admin?aba=carros">Gerenciar na Administração</a>' +
         '<a class="btn" href="#/editar/' + c.id + '">Editar anúncio</a>'
       : '<button class="btn" type="button" data-fav="' + c.id + '" aria-pressed="' + fav + '">' +
         (fav ? '❤ Favoritado' : '♡ Adicionar aos favoritos') + '</button>') +
     '<button class="btn" type="button" id="btn-compartilhar">Compartilhar veículo</button>' +
     (ehAdmin() ? ''
-      : '<button class="btn btn-roxo" type="button" id="btn-interesse">Tenho interesse</button>' +
+      : '<button class="btn btn-primario" type="button" id="btn-interesse">Tenho interesse</button>' +
         '<button class="btn" type="button" id="btn-vendedor">Falar com vendedor</button>') + '</div>' +
     '<div id="area-interesse"></div>' +
     '</div></div>' +
@@ -1484,7 +1484,7 @@ function telaDetalhe(id) {
       '<div class="campo"><label class="check"><input type="checkbox" id="int-consentimento" required>' +
       '<span>Autorizo o vendedor a entrar em contato comigo sobre este veículo.</span></label></div>' +
       '<p class="erro" id="int-erro" role="alert"></p>' +
-      '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Enviar interesse</button></form>';
+      '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Enviar interesse</button></form>';
     area.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     $('#form-interesse').addEventListener('submit', async e => {
       e.preventDefault();
@@ -1548,7 +1548,7 @@ function telaDetalhe(id) {
 async function telaFavoritos() {
   if (!usuario) {
     app.innerHTML = '<h1>Favoritos</h1><p>Entre na sua conta para ver seus carros favoritos em qualquer aparelho.</p>' +
-      '<p><a class="btn btn-roxo" href="#/conta">Login</a></p>';
+      '<p><a class="btn btn-primario" href="#/conta">Login</a></p>';
     return;
   }
   if (carregando) { app.innerHTML = '<h1>Meus favoritos</h1>' + htmlCarregando(); return; }
@@ -1565,7 +1565,7 @@ async function telaFavoritos() {
           ? '<p class="nota">Carros pausados ou vendidos continuam aqui para você acompanhar.</p>' : '')
       : '<div class="estado"><h2>Nenhum favorito por aqui ainda</h2>' +
         '<p>Toque em “Favoritar” nos carros que você gostar para encontrá-los aqui.</p>' +
-        '<p><a class="btn btn-roxo" href="#/buscar">Ver carros disponíveis</a></p></div>');
+        '<p><a class="btn btn-primario" href="#/buscar">Ver carros disponíveis</a></p></div>');
   ligarFavoritos(app);
 }
 
@@ -1701,7 +1701,7 @@ function pedirCadastroRapido(acao) {
     '<span>Li e aceito os <a href="#/termos" target="_blank" rel="noopener">Termos de uso</a> e autorizo o tratamento dos meus dados para criar e manter minha conta, conforme a ' +
     '<a href="#/privacidade" target="_blank" rel="noopener">Política de privacidade</a> e a LGPD.</span></label></div>' +
     '<p class="erro" id="rap-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Cadastrar e continuar</button></form>' +
+    '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Cadastrar e continuar</button></form>' +
     '<div class="divisor-ou" aria-hidden="true"><span>ou</span></div>' +
     '<button class="btn btn-google" type="button" id="btn-google-rapido">' + GOOGLE_SVG +
     '<span>Continuar com Google</span></button>' +
@@ -1809,7 +1809,7 @@ function pedirCadastroRapido(acao) {
           '<h3>Este e-mail já tem conta</h3>' +
           '<p>Este e-mail já tem conta no BUY CAR. Faça login ou use Continuar com Google ' +
           'e concluímos automaticamente o que você pediu neste carro.</p>' +
-          '<p><a class="btn btn-roxo btn-grande" href="#/conta" id="rap-entrar-existente" ' +
+          '<p><a class="btn btn-primario btn-grande" href="#/conta" id="rap-entrar-existente" ' +
           'style="width:100%;text-align:center">Entrar na minha conta</a></p>' +
           '<div class="divisor-ou" aria-hidden="true"><span>ou</span></div>' +
           '<button class="btn btn-google" type="button" id="btn-google-existente">' + GOOGLE_SVG +
@@ -1942,7 +1942,7 @@ function telaCompletarCadastro() {
       '<span>Li e aceito os <a href="#/termos" target="_blank" rel="noopener">Termos de uso</a> e autorizo o tratamento dos meus dados para criar e manter minha conta, conforme a ' +
       '<a href="#/privacidade" target="_blank" rel="noopener">Política de privacidade</a> e a LGPD.</span></label></div>') +
     '<p class="erro" id="comp-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Salvar e continuar</button></form>' +
+    '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Salvar e continuar</button></form>' +
     '<p class="nota" style="text-align:center"><a href="#/" id="comp-depois">Fazer depois</a></p></div>';
   ligarCamposCadastro('comp');
   $('#form-completar').addEventListener('submit', async e => {
@@ -2007,7 +2007,7 @@ function telaLogin(abaInicial) {
     '<input type="email" id="login-email" autocomplete="email" required></div>' +
     campoSenha('login-senha', 'Senha', 'current-password') +
     '<p class="erro" id="login-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Entrar</button></form>' +
+    '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Entrar</button></form>' +
     htmlBotaoGoogle() +
     '<p class="nota" style="text-align:center"><a href="#/recuperar">Esqueci minha senha</a></p></section>' +
     '<section id="painel-primeiro"' + (aba === 'primeiro' ? '' : ' hidden') + '>' +
@@ -2021,7 +2021,7 @@ function telaLogin(abaInicial) {
     '<span>Li e aceito os <a href="#/termos" target="_blank" rel="noopener">Termos de uso</a> e autorizo o tratamento dos meus dados para criar e manter minha conta, conforme a ' +
     '<a href="#/privacidade" target="_blank" rel="noopener">Política de privacidade</a> e a LGPD.</span></label></div>' +
     '<p class="erro" id="cad-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Criar minha conta</button></form>' +
+    '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Criar minha conta</button></form>' +
     htmlBotaoGoogle('cad') +
     '</section></div>';
   app.querySelectorAll('[data-aba-login]').forEach(b => b.addEventListener('click', () => {
@@ -2119,7 +2119,7 @@ function telaLogin(abaInicial) {
         app.innerHTML =
           '<div class="form-caixa"><h1>Este e-mail já tem conta</h1>' +
           '<p>Este e-mail já tem conta no BUY CAR. Faça login ou use Continuar com Google.</p>' +
-          '<p><a class="btn btn-roxo btn-grande" href="#/conta" style="width:100%;text-align:center">Entrar na minha conta</a></p>' +
+          '<p><a class="btn btn-primario btn-grande" href="#/conta" style="width:100%;text-align:center">Entrar na minha conta</a></p>' +
           htmlBotaoGoogle('existente') + '</div>';
         ligarBotaoGoogle('existente');
       } else {
@@ -2127,7 +2127,7 @@ function telaLogin(abaInicial) {
           '<div class="form-caixa"><h1>Confira seu e-mail</h1>' +
           '<p>Enviamos um link de confirmação para <strong>' + esc(leitura.email) + '</strong>.</p>' +
           '<p>Abra o e-mail (confira também o spam) e clique no link para ativar sua conta. Depois, é só entrar.</p>' +
-          '<p><a class="btn btn-roxo btn-grande" href="#/conta" style="width:100%;text-align:center">Ir para o login</a></p>' +
+          '<p><a class="btn btn-primario btn-grande" href="#/conta" style="width:100%;text-align:center">Ir para o login</a></p>' +
           htmlBotaoReenvio('cad-reenviar', 'cad-reenvio-aviso') + '</div>';
         ligarReenvioConfirmacao(leitura.email, 'cad-reenviar', 'cad-reenvio-aviso');
       }
@@ -2147,7 +2147,7 @@ function telaRecuperar() {
     '<div class="campo"><label for="rec-email">E-mail</label>' +
     '<input type="email" id="rec-email" autocomplete="email" required></div>' +
     '<p class="erro" id="rec-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Enviar link de recuperação</button></form>' +
+    '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Enviar link de recuperação</button></form>' +
     '<p class="nota" style="text-align:center">Lembrou a senha? <a href="#/conta">Entrar</a></p></div>';
   $('#form-recuperar').addEventListener('submit', async e => {
     e.preventDefault();
@@ -2165,7 +2165,7 @@ function telaRecuperar() {
       '<div class="form-caixa"><h1>Confira seu e-mail</h1>' +
       '<p>Se houver uma conta com <strong>' + esc(email) + '</strong>, enviamos um link para criar uma nova senha.</p>' +
       '<p>Confira também a caixa de spam. O link tem validade limitada.</p>' +
-      '<p><a class="btn btn-roxo btn-grande" href="#/conta" style="width:100%;text-align:center">Voltar para o login</a></p></div>';
+      '<p><a class="btn btn-primario btn-grande" href="#/conta" style="width:100%;text-align:center">Voltar para o login</a></p></div>';
   });
 }
 
@@ -2177,7 +2177,7 @@ function telaNovaSenha() {
     campoSenha('nova-senha', 'Nova senha', 'new-password', 'minlength="8"') +
     campoSenha('nova-senha2', 'Confirmar nova senha', 'new-password') +
     '<p class="erro" id="nova-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit" style="width:100%">Salvar nova senha</button></form></div>';
+    '<button class="btn btn-primario btn-grande" type="submit" style="width:100%">Salvar nova senha</button></form></div>';
   ligarOlhinhos(app);
   $('#form-nova-senha').addEventListener('submit', async e => {
     e.preventDefault();
@@ -2261,11 +2261,11 @@ function telaConta() {
     (cadastroCompleto() ? ''
       : '<p class="aviso-cadastro">⚠ Complete seu cadastro para favoritar e falar com vendedores. ' +
         'Faltam CPF, nascimento e consentimento.</p>' +
-        '<p><a class="btn btn-roxo" href="#/completar-cadastro">Complete seu cadastro</a></p>') +
+        '<p><a class="btn btn-primario" href="#/completar-cadastro">Complete seu cadastro</a></p>') +
     '<div class="acoes">' +
     (ehAdmin()
-      ? '<a class="btn btn-roxo" href="#/admin">Administração</a>'
-      : '<a class="btn btn-roxo" href="#/buscar">Encontrar meu carro</a>') +
+      ? '<a class="btn btn-primario" href="#/admin">Administração</a>'
+      : '<a class="btn btn-primario" href="#/buscar">Encontrar meu carro</a>') +
     (ehAdmin() ? '<a class="btn" href="#/meus-carros">Meus carros</a>' : '') +
     '<button class="btn btn-fantasma" type="button" id="btn-sair">Sair</button></div></section>' +
     '<div class="abas" role="tablist" aria-label="Minha conta">' +
@@ -2278,7 +2278,7 @@ function telaConta() {
       cpfMascarado: jaTemCpf ? perfil.cpf_mascarado : null
     }) +
     '<p class="erro" id="perfil-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo btn-grande" type="submit">Salvar dados</button></form></section>' +
+    '<button class="btn btn-primario btn-grande" type="submit">Salvar dados</button></form></section>' +
     '<section id="painel-personalizacao" class="painel-card" hidden>' +
     '<h2>Personalização e dados</h2>' +
     '<form id="form-personalizacao">' +
@@ -2289,7 +2289,7 @@ function telaConta() {
     (perfil && perfil.mostrar_contato ? ' checked' : '') +
     '><span>Mostrar meu contato em todos os anúncios</span></label></div>' +
     '<p class="erro" id="personalizacao-erro" role="alert"></p>' +
-    '<button class="btn btn-roxo" type="submit">Salvar personalização</button></form>' +
+    '<button class="btn btn-primario" type="submit">Salvar personalização</button></form>' +
     '<div class="acoes"><button class="btn" type="button" id="btn-instagram-painel">Conectar Instagram</button></div>' +
     '<p class="nota">Seus dados pessoais ficam protegidos: o CPF completo nunca é gravado, ' +
     'só a versão mascarada. Veja a <a href="#/privacidade">Política de privacidade</a>.</p></section>' +
@@ -2570,7 +2570,7 @@ async function telaMeusCarros() {
     app.innerHTML =
       '<h1>Meus carros</h1>' +
       '<p class="sub">Todos os anúncios da plataforma, incluindo a vitrine inicial.</p>' +
-      '<p><a class="btn btn-roxo btn-grande" href="#/anunciar">Adicionar carro</a> ' +
+      '<p><a class="btn btn-primario btn-grande" href="#/anunciar">Adicionar carro</a> ' +
       '<a class="btn btn-grande" href="#/admin?aba=carros">Administração</a></p>' +
       (todos && todos.length
         ? '<div class="lista-meus">' + todos.map(itemMeuCarro).join('') + '</div>'
@@ -2625,7 +2625,7 @@ function telaAdminAcessoRestrito() {
     '<p>Esta área é exclusiva para administradores do BUY CAR. ' +
     'Se você acredita que deveria ter acesso, fale com a equipe responsável pela plataforma.</p>' +
     '<div class="acoes" style="justify-content:center">' +
-    '<a class="btn btn-roxo" href="#/">Voltar ao início</a>' +
+    '<a class="btn btn-primario" href="#/">Voltar ao início</a>' +
     '<a class="btn" href="#/conta">Minha conta</a></div></div>';
 }
 
@@ -2662,14 +2662,14 @@ async function telaAdmin(params) {
     '<form class="admin-busca" id="admin-busca-usuarios">' +
     '<div class="campo"><label for="admin-busca-texto">Buscar por nome ou e-mail</label>' +
     '<input type="text" id="admin-busca-texto" placeholder="Ex.: Maria ou maria@email.com" autocomplete="off"></div>' +
-    '<button class="btn btn-roxo" type="submit">Buscar</button></form>' +
+    '<button class="btn btn-primario" type="submit">Buscar</button></form>' +
     '<div id="admin-usuarios-lista">' + htmlCarregando('Carregando usuários...') + '</div>' +
     '<div class="admin-paginacao" id="admin-usuarios-paginacao"></div></section>' +
     '<section class="admin-secao" id="admin-secao-carros" aria-label="Carros" hidden>' +
     '<div class="admin-carros-topo">' +
     '<div class="campo"><label for="admin-busca-carro">Buscar por marca ou modelo</label>' +
     '<input type="text" id="admin-busca-carro" placeholder="Ex.: Fiat Argo" autocomplete="off"></div>' +
-    '<a class="btn btn-roxo" href="#/anunciar">Adicionar carro</a></div>' +
+    '<a class="btn btn-primario" href="#/anunciar">Adicionar carro</a></div>' +
     '<div id="admin-carros-lista">' + htmlCarregando('Carregando todos os anúncios...') + '</div></section>' +
     '<section class="admin-secao" id="admin-secao-interesses" aria-label="Interesses" hidden>' +
     '<p class="sub">Interesses de compradores em todos os carros, incluindo a vitrine da equipe.</p>' +
@@ -2744,7 +2744,7 @@ async function carregarResumoAdmin() {
     atual.innerHTML =
       '<div class="estado" role="alert"><h2>Não conseguimos carregar o resumo</h2>' +
       '<p>' + esc(e.message || traduzErro(e)) + '</p>' +
-      '<button class="btn btn-roxo" type="button" id="admin-resumo-tentar">Tentar de novo</button></div>';
+      '<button class="btn btn-primario" type="button" id="admin-resumo-tentar">Tentar de novo</button></div>';
     const b = $('#admin-resumo-tentar');
     if (b) b.addEventListener('click', carregarResumoAdmin);
   }
@@ -2782,7 +2782,7 @@ async function carregarUsuariosAdmin() {
     atual.innerHTML =
       '<div class="estado" role="alert"><h2>Não conseguimos carregar os usuários</h2>' +
       '<p>' + esc(e.message || traduzErro(e)) + '</p>' +
-      '<button class="btn btn-roxo" type="button" id="admin-usuarios-tentar">Tentar de novo</button></div>';
+      '<button class="btn btn-primario" type="button" id="admin-usuarios-tentar">Tentar de novo</button></div>';
     const b = $('#admin-usuarios-tentar');
     if (b) b.addEventListener('click', carregarUsuariosAdmin);
   }
@@ -2921,7 +2921,7 @@ function abrirModalSenhaAdmin(u) {
     '<p>Como você quer redefinir a senha de <strong>' + esc(u.nome || u.email || 'usuário') + '</strong>' +
     (u.email ? ' (' + esc(u.email) + ')' : '') + '?</p>' +
     '<div class="acoes" style="flex-direction:column;align-items:stretch">' +
-    '<button class="btn btn-roxo" type="button" id="admin-senha-email">Enviar link por e-mail</button>' +
+    '<button class="btn btn-primario" type="button" id="admin-senha-email">Enviar link por e-mail</button>' +
     '<button class="btn" type="button" id="admin-senha-temporaria">Gerar senha temporária</button></div>' +
     '<p class="nota">O link vai para o e-mail cadastrado e a própria pessoa cria a nova senha. ' +
     'A senha temporária aparece uma única vez aqui, para você repassar.</p>' +
@@ -2972,7 +2972,7 @@ function mostrarSenhaTemporariaAdmin(u, senha) {
     '<input type="text" id="admin-senha-temporaria-valor" class="admin-senha-temp" readonly value="' + esc(senha) + '"></div>' +
     '<p class="admin-aviso">Repasse esta senha para a pessoa e peça para ela trocar no primeiro acesso. ' +
     'Ela é exibida <strong>uma única vez</strong> e não poderá ser consultada depois.</p>' +
-    '<div class="acoes"><button class="btn btn-roxo" type="button" id="admin-copiar-senha">Copiar</button></div>');
+    '<div class="acoes"><button class="btn btn-primario" type="button" id="admin-copiar-senha">Copiar</button></div>');
   const campo = $('#admin-senha-temporaria-valor');
   if (campo) { campo.focus(); campo.select(); }
   $('#admin-copiar-senha').addEventListener('click', async () => {
@@ -3073,7 +3073,7 @@ async function carregarCarrosAdmin() {
     atual.innerHTML =
       '<div class="estado" role="alert"><h2>Não conseguimos carregar os anúncios</h2>' +
       '<p>' + esc(traduzErro(e)) + '</p>' +
-      '<button class="btn btn-roxo" type="button" id="admin-carros-tentar">Tentar de novo</button></div>';
+      '<button class="btn btn-primario" type="button" id="admin-carros-tentar">Tentar de novo</button></div>';
     const b = $('#admin-carros-tentar');
     if (b) b.addEventListener('click', carregarCarrosAdmin);
   }
@@ -3087,7 +3087,7 @@ function desenharCarrosAdmin() {
     el.innerHTML =
       '<div class="estado"><h2>Nenhum veículo cadastrado ainda</h2>' +
       '<p>Adicione o primeiro carro para ele aparecer na vitrine.</p>' +
-      '<p><a class="btn btn-roxo" href="#/anunciar">Adicionar carro</a></p></div>';
+      '<p><a class="btn btn-primario" href="#/anunciar">Adicionar carro</a></p></div>';
     return;
   }
   const termo = normalizarBuscaAdmin(adminEstado.buscaCarro.trim());
@@ -3203,7 +3203,7 @@ function telaFormularioCarro(carro) {
         (c.destaque ? ' checked' : '') + '><span>Destaque na vitrine (administrador)</span></label></div>'
       : '') +
     '<p class="erro" id="an-erro" role="alert"></p>' +
-    '<div class="acoes"><button class="btn btn-roxo btn-grande" type="submit">' +
+    '<div class="acoes"><button class="btn btn-primario btn-grande" type="submit">' +
     (editando ? 'Salvar alterações' : 'Publicar carro') + '</button>' +
     '<a class="btn btn-grande" href="' + (ehAdmin() ? '#/admin?aba=carros' : '#/meus-carros') + '">Cancelar</a></div></form>';
   const preview = $('#an-preview');
@@ -3354,12 +3354,12 @@ async function telaEditar(id) {
   app.innerHTML = htmlCarregando('Carregando anúncio...');
   const { data, error } = await sb.from('veiculos').select('*').eq('id', id).maybeSingle();
   if (error || !data) {
-    app.innerHTML = '<h1>Anúncio não encontrado</h1><p><a class="btn btn-roxo" href="#/meus-carros">Voltar para meus carros</a></p>';
+    app.innerHTML = '<h1>Anúncio não encontrado</h1><p><a class="btn btn-primario" href="#/meus-carros">Voltar para meus carros</a></p>';
     return;
   }
   if (!ehAdmin()) {
     app.innerHTML = '<h1>Sem permissão</h1><p>Este anúncio pertence a outro vendedor.</p>' +
-      '<p><a class="btn btn-roxo" href="#/meus-carros">Voltar para meus carros</a></p>';
+      '<p><a class="btn btn-primario" href="#/meus-carros">Voltar para meus carros</a></p>';
     return;
   }
   telaFormularioCarro(data);
@@ -3373,8 +3373,8 @@ function paginasInstitucionais() { return {
     '<p>Você simula orçamento e financiamento, favorita os carros de que gostou e mostra interesse ' +
     'direto para o vendedor, pelo WhatsApp.</p>' +
     (ehAdmin()
-      ? '<p><a class="btn btn-roxo" href="#/admin">Administração</a></p>'
-      : '<p><a class="btn btn-roxo" href="#/buscar">Encontrar meu carro</a></p>') + ''],
+      ? '<p><a class="btn btn-primario" href="#/admin">Administração</a></p>'
+      : '<p><a class="btn btn-primario" href="#/buscar">Encontrar meu carro</a></p>') + ''],
   contato: ['Contato',
     '<p>Fale com a equipe BUY CAR pelo WhatsApp: toque no botão <strong>Fale conosco</strong> ' +
     'no canto da tela ou ' +
@@ -3459,7 +3459,7 @@ function telaConfiguracaoPendente() {
     '<h1>Estamos preparando a vitrine.</h1>' +
     '<p>Voltamos em instantes com os carros disponíveis para compra. ' +
     'Enquanto isso, conheça mais sobre o BUY CAR.</p>' +
-    '<div class="acoes"><a class="btn btn-roxo btn-grande" href="#/sobre">Sobre nós</a>' +
+    '<div class="acoes"><a class="btn btn-primario btn-grande" href="#/sobre">Sobre nós</a>' +
     '<a class="btn btn-grande" href="#/contato">Contato</a></div></section>';
 }
 
@@ -3562,7 +3562,7 @@ function render() {
   else if (caminho === '/anunciar') telaAnunciar();
   else if (caminho.startsWith('/editar/')) telaEditar(decodeURIComponent(caminho.split('/')[2] || ''));
   else if (paginasInstitucionais()[caminho.slice(1)]) telaPagina(caminho.slice(1));
-  else app.innerHTML = '<h1>Página não encontrada</h1><p><a class="btn btn-roxo" href="#/">Voltar ao início</a></p>';
+  else app.innerHTML = '<h1>Página não encontrada</h1><p><a class="btn btn-primario" href="#/">Voltar ao início</a></p>';
   const titulos = {
     '/': 'BUY CAR — Encontre o carro ideal para você',
     '/buscar': 'Encontrar meu carro — BUY CAR',

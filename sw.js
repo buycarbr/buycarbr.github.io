@@ -3,19 +3,19 @@
    Só o próprio domínio é cacheado. Requisições ao Supabase (*.supabase.co)
    nunca são cacheadas: dados e sessão vêm sempre
    da rede, frescos. */
-const CACHE = 'buycar-v45';
+const CACHE = 'buycar-v46';
 const APP_SHELL = [
   '/',
   '/index.html',
-  '/styles.css?v=45',
-  '/config.js?v=45',
-  '/vendor/supabase-js-2.121.0.js?v=45',
-  '/app.js?v=45',
+  '/styles.css?v=46',
+  '/config.js?v=46',
+  '/vendor/supabase-js-2.121.0.js?v=46',
+  '/app.js?v=46',
   '/manifest.webmanifest',
   '/offline.html',
-  '/icons/icon-192.png?v=45',
-  '/icons/favicon-32.png?v=45',
-  '/icons/logo.svg?v=45'
+  '/icons/icon-192.png?v=46',
+  '/icons/favicon-32.png?v=46',
+  '/icons/logo.svg?v=46'
 ];
 
 self.addEventListener('install', event => {
